@@ -54,7 +54,7 @@ import org.omnifaces.vdl.FacesValidatorTag;
  *
  * <pre>
  * &lt;h:selectBooleanCheckbox id="agree" value="#{bean.agree}" requiredMessage="You must agree!"&gt;
- *     &lt;o:requiredCheckboxValidator" /&gt;
+ *     &lt;o:requiredCheckboxValidator /&gt;
  * &lt;/h:selectBooleanCheckbox&gt;
  * </pre>
  * <p>
