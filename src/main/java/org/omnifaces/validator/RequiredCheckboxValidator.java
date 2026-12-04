@@ -53,7 +53,7 @@ import jakarta.faces.validator.ValidatorException;
  * Since OmniFaces 4.5 it's also available by <code>&lt;o:requiredCheckboxValidator&gt;</code> tag.
  * <pre>
  * &lt;h:selectBooleanCheckbox id="agree" value="#{bean.agree}" requiredMessage="You must agree!"&gt;
- *     &lt;o:requiredCheckboxValidator" /&gt;
+ *     &lt;o:requiredCheckboxValidator /&gt;
  * &lt;/h:selectBooleanCheckbox&gt;
  * </pre>
  * <p>
