@@ -41,6 +41,9 @@ OmniFaces.Unload = (function(Util, navigator, window) {
 	 * send a beacon or synchronous XHR request with the OmniFaces view scope ID and the JSF view state value as
 	 * parameters. Also register the all JSF <code>submit</code> events to disable the unload event listener.
 	 * <p>
+	 * The URL carries the event in its query string as well, so that a servlet filter can recognize the request without
+	 * parsing its body.
+	 * <p>
 	 * When the view state is not longer than <code>MAX_VIEW_STATE_HEADER_LENGTH</code>, then the request is sent via
 	 * keepalive fetch when the browser supports it. The keepalive fetch and the synchronous XHR request then carry the
 	 * same parameters in request headers as well. The server receives the headers even when the browser aborts the
@@ -66,7 +69,7 @@ OmniFaces.Unload = (function(Util, navigator, window) {
 
 				try {
 					var form = Util.getFacesForm();
-					var url = form.action;
+					var url = form.action + (form.action.indexOf("?") < 0 ? "?" : "&") + OmniFaces.EVENT + "=unload";
 					var viewState = form[OmniFaces.VIEW_STATE_PARAM].value;
 					var query = OmniFaces.EVENT + "=unload&id=" + id + "&" + OmniFaces.VIEW_STATE_PARAM + "=" + encodeURIComponent(viewState);
 					var contentType = "application/x-www-form-urlencoded";
