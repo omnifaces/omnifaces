@@ -54,6 +54,9 @@ export namespace Unload {
      * keeps the view scoped beans alive for an enduser who cancels. The listeners are therefore registered on load,
      * after the application's own.
      * <p>
+     * The URL carries the event in its query string as well, so that a servlet filter can recognize the request without
+     * parsing its body.
+     * <p>
      * When the view state is not longer than <code>MAX_VIEW_STATE_HEADER_LENGTH</code>, then the request is sent via
      * keepalive fetch when the browser supports it. The keepalive fetch and the synchronous XHR request then carry the
      * same parameters in request headers as well. The server receives the headers even when the browser aborts the
@@ -82,7 +85,7 @@ export namespace Unload {
                         return;
                     }
 
-                    const url = form.action;
+                    const url = form.action + (form.action.indexOf("?") < 0 ? "?" : "&") + EVENT + "=unload";
                     const viewState = form[VIEW_STATE_PARAM].value;
                     const query = EVENT + "=unload&id=" + id + "&" + VIEW_STATE_PARAM + "=" + encodeURIComponent(viewState);
                     const contentType = "application/x-www-form-urlencoded";

@@ -13,6 +13,7 @@
 package org.omnifaces.cdi.viewscope;
 
 import static jakarta.faces.event.PhaseId.RENDER_RESPONSE;
+import static java.util.Collections.emptyList;
 import static java.util.logging.Level.FINEST;
 import static org.omnifaces.config.OmniFaces.OMNIFACES_EVENT_HEADER_NAME;
 import static org.omnifaces.config.OmniFaces.OMNIFACES_EVENT_PARAM_NAME;
@@ -29,6 +30,7 @@ import static org.omnifaces.util.FacesLocal.getRequest;
 import static org.omnifaces.util.FacesLocal.getRequestParameter;
 import static org.omnifaces.util.FacesLocal.isAjaxRequestWithPartialRendering;
 import static org.omnifaces.util.FacesLocal.isPostback;
+import static org.omnifaces.util.Servlets.getRequestQueryStringMap;
 
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -83,6 +85,7 @@ public class ViewScopeManager {
 
     private static final Logger logger = Logger.getLogger(ViewScopeManager.class.getName());
 
+    private static final String UNLOAD_EVENT = "unload";
     private static final String SCRIPT_INIT = "OmniFaces.Unload.init('%s')";
     private static final int DEFAULT_BEANS_PER_VIEW_SCOPE = 3;
 
@@ -271,15 +274,17 @@ public class ViewScopeManager {
     }
 
     /**
-     * Returns <code>true</code> if the given request is triggered by an unload request. The request header is checked before the request parameter, so that an
-     * unload request carrying the header is recognized without parsing the request body.
+     * Returns <code>true</code> if the given request is triggered by an unload request. Only the request header and the query string are checked, never the
+     * request body, so that this is safe to call before Faces has set the character encoding of the request, such as in a servlet filter or in a before restore
+     * view phase listener.
      *
      * @param request The involved request.
      * @return <code>true</code> if the given request is triggered by an unload request.
      * @since 3.1
      */
     public static boolean isUnloadRequest(HttpServletRequest request) {
-        return "unload".equals(request.getHeader(OMNIFACES_EVENT_HEADER_NAME)) || "unload".equals(request.getParameter(OMNIFACES_EVENT_PARAM_NAME));
+        return UNLOAD_EVENT.equals(request.getHeader(OMNIFACES_EVENT_HEADER_NAME))
+            || getRequestQueryStringMap(request).getOrDefault(OMNIFACES_EVENT_PARAM_NAME, emptyList()).contains(UNLOAD_EVENT);
     }
 
 }

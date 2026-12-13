@@ -703,7 +703,8 @@ public abstract class OmniFacesIT {
         withVersionedResourceHandler,
         withViewExpiredExceptionHandler,
         withViewResourceHandler,
-        withSupportedLocales;
+        withSupportedLocales,
+        withUnmappedResourceHandler;
     }
 
     public enum WebXml {
@@ -730,7 +731,8 @@ public abstract class OmniFacesIT {
         withCombinedResourceCacheTTL,
         withViewResources,
         withTaglib,
-        withCspNonce;
+        withCspNonce,
+        withUnmappedResourceHandler;
     }
 
 }
