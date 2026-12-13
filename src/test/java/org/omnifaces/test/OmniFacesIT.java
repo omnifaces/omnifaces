@@ -232,7 +232,8 @@ public abstract class OmniFacesIT {
 		withFullAjaxExceptionHandler,
 		withCombinedResourceHandler,
 		withMessageBundle,
-		withCDNResourceHandler;
+		withCDNResourceHandler,
+		withUnmappedResourceHandler;
 	}
 
 	public static enum WebXml {
@@ -245,7 +246,8 @@ public abstract class OmniFacesIT {
 		withSocket,
 		withSocketMaxSessions,
 		withClientStateSaving,
-		withCDNResources;
+		withCDNResources,
+		withUnmappedResourceHandler;
 	}
 
 }
