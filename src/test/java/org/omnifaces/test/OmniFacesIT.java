@@ -307,7 +307,8 @@ public abstract class OmniFacesIT {
 		withCDNResourceHandler,
 		withVersionedResourceHandler,
 		withViewExpiredExceptionHandler,
-		withViewResourceHandler;
+		withViewResourceHandler,
+		withUnmappedResourceHandler;
 	}
 
 	public static enum WebXml {
@@ -327,7 +328,8 @@ public abstract class OmniFacesIT {
 		withInterpretEmptyStringSubmittedValuesAsNull,
 		withVersionedResourceHandler,
 		withViewResources,
-		withTaglib;
+		withTaglib,
+		withUnmappedResourceHandler;
 	}
 
 }
