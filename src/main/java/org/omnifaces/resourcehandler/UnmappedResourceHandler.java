@@ -16,15 +16,19 @@ import static jakarta.servlet.http.HttpServletResponse.SC_NOT_FOUND;
 import static jakarta.servlet.http.HttpServletResponse.SC_NOT_MODIFIED;
 import static java.util.logging.Level.FINE;
 import static org.omnifaces.facesviews.FacesViews.isMultiViewsEnabled;
+import static org.omnifaces.util.Faces.getInitParameter;
 import static org.omnifaces.util.Faces.getMapping;
 import static org.omnifaces.util.Faces.getRequestContextPath;
 import static org.omnifaces.util.Faces.getServletContext;
 import static org.omnifaces.util.Faces.isPrefixMapping;
 import static org.omnifaces.util.FacesLocal.getRequestURI;
+import static org.omnifaces.util.Utils.coalesce;
+import static org.omnifaces.util.Utils.csvToList;
 import static org.omnifaces.util.Utils.stream;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.logging.Logger;
 
@@ -112,6 +116,12 @@ import org.omnifaces.util.Hacks;
  * Otherwise the combined resource handler will still produce mapped URLs. In essence, the one which is later
  * registered wraps the previously registered one.
  *
+ * <h2>Excluded resources</h2>
+ * <p>
+ * Resources whose name ends with one of the extensions in {@link ResourceHandler#RESOURCE_EXCLUDES_PARAM_NAME}
+ * (default {@link ResourceHandler#RESOURCE_EXCLUDES_DEFAULT_VALUE}) are not served, the same as with the default
+ * resource handler.
+ *
  * @author Bauke Scholtz
  * @since 1.4
  * @see RemappedResource
@@ -123,6 +133,10 @@ public class UnmappedResourceHandler extends DefaultResourceHandler {
 
     private static final Logger logger = Logger.getLogger(UnmappedResourceHandler.class.getName());
 
+    // Properties -----------------------------------------------------------------------------------------------------
+
+    private final List<String> excludedExtensions;
+
     // Constructors ---------------------------------------------------------------------------------------------------
 
     /**
@@ -131,6 +145,7 @@ public class UnmappedResourceHandler extends DefaultResourceHandler {
      */
     public UnmappedResourceHandler(ResourceHandler wrapped) {
         super(wrapped);
+        excludedExtensions = csvToList(coalesce(getInitParameter(RESOURCE_EXCLUDES_PARAM_NAME), RESOURCE_EXCLUDES_DEFAULT_VALUE), " ");
     }
 
     // Actions --------------------------------------------------------------------------------------------------------
@@ -237,7 +252,7 @@ public class UnmappedResourceHandler extends DefaultResourceHandler {
         }
     }
 
-    private static Resource createResource(FacesContext context) {
+    private Resource createResource(FacesContext context) {
         if (Hacks.isPrimeFacesDynamicResourceRequest(context)) {
             return null;
         }
@@ -245,12 +260,22 @@ public class UnmappedResourceHandler extends DefaultResourceHandler {
         String pathInfo = context.getExternalContext().getRequestPathInfo();
         String resourceName = (pathInfo != null) ? pathInfo.substring(1) : "";
 
-        if (resourceName.isEmpty()) {
+        if (resourceName.isEmpty() || isExcluded(resourceName)) {
             return null;
         }
 
         String libraryName = context.getExternalContext().getRequestParameterMap().get("ln");
         return FacesLocal.createResource(context, libraryName, resourceName);
+    }
+
+    private boolean isExcluded(String resourceName) {
+        for (String excludedExtension : excludedExtensions) {
+            if (resourceName.endsWith(excludedExtension)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }
