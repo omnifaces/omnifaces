@@ -168,7 +168,7 @@ public class ViewScopedTruncatedUnloadIT extends OmniFacesIT {
 		int port = baseURL.getPort() != -1 ? baseURL.getPort() : baseURL.getDefaultPort();
 
 		StringBuilder head = new StringBuilder()
-			.append("POST ").append(action.getRawPath()).append(action.getRawQuery() != null ? "?" + action.getRawQuery() : "").append(" HTTP/1.1\r\n")
+			.append("POST ").append(action.getRawPath()).append("?").append(action.getRawQuery() != null ? action.getRawQuery() + "&" : "").append("omnifaces.event=unload HTTP/1.1\r\n")
 			.append("Host: ").append(baseURL.getHost()).append(":").append(port).append("\r\n")
 			.append("Content-Type: application/x-www-form-urlencoded\r\n")
 			.append("Content-Length: ").append(body.length).append("\r\n")

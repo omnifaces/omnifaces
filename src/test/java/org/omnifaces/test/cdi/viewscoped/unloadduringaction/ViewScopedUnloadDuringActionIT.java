@@ -92,7 +92,7 @@ public class ViewScopedUnloadDuringActionIT extends OmniFacesIT {
 			Future<String> actionResponse = executor.submit(() -> readResponseBody(post(action, formParams + "&form%3Aaction=action", cookies)));
 			assertEquals("true", getProbe("awaitActionStarted"), () -> "action started, action response: " + getIfDone(actionResponse));
 
-			HttpURLConnection unload = post(action, "omnifaces.event=unload&id=" + getViewScopeId() + viewStateParam, cookies);
+			HttpURLConnection unload = post(action + (action.contains("?") ? "&" : "?") + "omnifaces.event=unload", "omnifaces.event=unload&id=" + getViewScopeId() + viewStateParam, cookies);
 			assertEquals(HTTP_NO_CONTENT, unload.getResponseCode(), "unload response status");
 
 			if (createNewView) {
