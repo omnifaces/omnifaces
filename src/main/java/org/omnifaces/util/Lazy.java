@@ -30,7 +30,7 @@ import java.util.function.Supplier;
  * }
  * </pre>
  * <p>
- * <a href="https://github.com/flowlogix/flowlogix/blob/main/jakarta-ee/jee-examples/src/main/java/com/flowlogix/examples/LazyExample.java" target=
+ * <a href="https://github.com/flowlogix/flowlogix/blob/main/jee-examples/src/main/java/com/flowlogix/examples/LazyExample.java" target=
  * "_blank">Example Code (GitHub)</a>
  *
  * @param <T> Type of object.
