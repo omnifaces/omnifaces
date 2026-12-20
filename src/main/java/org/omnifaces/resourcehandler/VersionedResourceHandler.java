@@ -53,8 +53,8 @@ import org.omnifaces.util.Utils;
  * }
  * </pre>
  * <p>
- * <a href="https://github.com/flowlogix/flowlogix/blob/main/jee-examples/src/main/java/com/flowlogix/examples/ui/EnvironmentInfo.java" target=
- * "_blank">Example Code (GitHub)</a>
+ * <a href="https://github.com/flowlogix/flowlogix/blob/main/jee-examples/src/main/java/com/flowlogix/examples/ui/EnvironmentInfo.java" target= "_blank">Example
+ * Code (GitHub)</a>
  *
  * @author Lenny Primak
  * @since 3.9
