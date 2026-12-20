@@ -145,17 +145,4 @@ public class ViewScopedUnloadDuringActionIT extends OmniFacesIT {
         return readResponseBody(openConnection("probe/" + command, null));
     }
 
-    private HttpURLConnection post(String action, String body, String cookies) throws IOException {
-        var connection = openConnection(action, cookies);
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-        connection.setDoOutput(true);
-
-        try (var output = connection.getOutputStream()) {
-            output.write(body.getBytes(UTF_8));
-        }
-
-        return connection;
-    }
-
 }

@@ -33,6 +33,8 @@ import static org.omnifaces.util.FacesLocal.isRenderResponse;
 import static org.omnifaces.util.FacesLocal.normalizeViewId;
 import static org.omnifaces.util.Reflection.accessField;
 import static org.omnifaces.util.Reflection.invokeMethod;
+import static org.omnifaces.util.Reflection.invokeStaticMethod;
+import static org.omnifaces.util.Reflection.toClass;
 import static org.omnifaces.util.Reflection.toClassOrNull;
 import static org.omnifaces.util.Utils.coalesce;
 import static org.omnifaces.util.Utils.stream;
@@ -109,7 +111,8 @@ public final class Hacks {
         unmodifiableSet(
             "org.apache.myfaces.application.viewstate.ServerSideStateCacheImpl.SERIALIZED_VIEW", // MyFaces 2.3.9
             "org.apache.myfaces.application.viewstate.StateCacheServerSide.SERIALIZED_VIEW"); // MyFaces 2.3-next-M6
-    private static final String MYFACES_VIEW_SCOPE_PROVIDER = "org.apache.myfaces.spi.ViewScopeProvider.INSTANCE";
+    private static final String MYFACES_VIEW_SCOPE_PROVIDER = "org.apache.myfaces.spi.ViewScopeProvider.INSTANCE"; // MyFaces 3.x and older.
+    private static final String MYFACES_VIEW_SCOPE_CONTEXT = "org.apache.myfaces.cdi.view.ViewScopeContext"; // MyFaces 4.x and newer.
 
     private static final String MOJARRA_4_RESOURCE_HANDLER = "com.sun.faces.application.resource.ResourceHandlerImpl";
     private static final String MOJARRA_4_RESOLVE_CURRENT_NONCE = "resolveCurrentNonce";
@@ -372,11 +375,7 @@ public final class Hacks {
 
                     if (count < 1) {
                         viewScopeIdCounts.remove(viewScopeId);
-                        var viewScopeProvider = getApplicationAttribute(context, MYFACES_VIEW_SCOPE_PROVIDER);
-
-                        if (viewScopeProvider != null) { // This was removed in MyFaces 4.x and leveraged to CDI, see #729.
-                            invokeMethod(viewScopeProvider, "destroyViewScopeMap", context, viewScopeId);
-                        }
+                        destroyMyFacesViewScope(context, viewScopeId);
                     }
                     else {
                         viewScopeIdCounts.put(viewScopeId, count);
@@ -399,6 +398,17 @@ public final class Hacks {
         }
         catch (IllegalStateException e) {
             logger.log(FINEST, "Ignoring thrown exception; this may occur when session is invalidated at the same moment.", e);
+        }
+    }
+
+    private static void destroyMyFacesViewScope(FacesContext context, String viewScopeId) {
+        var viewScopeProvider = getApplicationAttribute(context, MYFACES_VIEW_SCOPE_PROVIDER);
+
+        if (viewScopeProvider != null) {
+            invokeMethod(viewScopeProvider, "destroyViewScopeMap", context, viewScopeId);
+        }
+        else { // Since MyFaces 4.1.5 the view scopes per session are capped, so one left behind can evict the one of an open view.
+            invokeStaticMethod(toClass(MYFACES_VIEW_SCOPE_CONTEXT), "destroyAll", context, viewScopeId);
         }
     }
 

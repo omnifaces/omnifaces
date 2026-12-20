@@ -281,6 +281,22 @@ public abstract class OmniFacesIT {
         return connection;
     }
 
+    /**
+     * Posts the given URL encoded form data to the given path. See {@link #openConnection(String, String)}.
+     */
+    protected HttpURLConnection post(String path, String body, String cookies) throws IOException {
+        var connection = openConnection(path, cookies);
+        connection.setRequestMethod("POST");
+        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        connection.setDoOutput(true);
+
+        try (var output = connection.getOutputStream()) {
+            output.write(body.getBytes(UTF_8));
+        }
+
+        return connection;
+    }
+
     protected static String readResponseBody(HttpURLConnection connection) throws IOException {
         try (var reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), UTF_8))) {
             return reader.lines().collect(joining("\n"));

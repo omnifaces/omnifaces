@@ -215,7 +215,7 @@ public class ViewScopeStorageInSession implements ViewScopeStorage, Serializable
     /**
      * Returns the bean storage identifier of the current view. It is remembered in the transient state of the view root
      * for the duration of the current HTTP request, so that the current HTTP request keeps resolving it when the view map
-     * is concurrently destroyed. On MyFaces 3.x, performing the pending view state removal of an unloaded view destroys
+     * is concurrently destroyed. On MyFaces, performing the pending view state removal of an unloaded view destroys
      * its view map.
      */
     private UUID getViewBeanStorageId() {

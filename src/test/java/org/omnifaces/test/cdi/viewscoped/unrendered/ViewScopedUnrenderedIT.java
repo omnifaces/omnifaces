@@ -14,7 +14,6 @@ package org.omnifaces.test.cdi.viewscoped.unrendered;
 
 import static java.net.HttpURLConnection.HTTP_MOVED_TEMP;
 import static java.net.HttpURLConnection.HTTP_OK;
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,7 +22,6 @@ import static org.omnifaces.test.OmniFacesIT.FacesConfig.withFullAjaxExceptionHa
 import static org.omnifaces.test.OmniFacesIT.WebXml.withErrorPage;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.util.HashMap;
 import java.util.Map;
@@ -427,16 +425,7 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
     }
 
     private HttpURLConnection post(String url, String body) throws IOException {
-        HttpURLConnection connection = openConnection(stripJsessionid(url), getCookies());
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-        connection.setDoOutput(true);
-
-        try (OutputStream output = connection.getOutputStream()) {
-            output.write(body.getBytes(UTF_8));
-        }
-
-        return connection;
+        return post(stripJsessionid(url), body, getCookies());
     }
 
 }
