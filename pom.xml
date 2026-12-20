@@ -97,6 +97,7 @@
         <test.mockito.version>5.24.0</test.mockito.version> <!-- https://mvnrepository.com/artifact/org.mockito/mockito-core -->
         <test.selenium.version>4.52.0</test.selenium.version> <!-- https://mvnrepository.com/artifact/org.seleniumhq.selenium/selenium-java -->
         <test.webdrivermanager.version>6.4.0</test.webdrivermanager.version> <!-- https://mvnrepository.com/artifact/io.github.bonigarcia/webdrivermanager -->
+        <test.zxing.version>3.6.0</test.zxing.version> <!-- https://mvnrepository.com/artifact/com.google.zxing/core -->
 
         <!-- Arquillian config. -->
         <arquillian.browser>chrome</arquillian.browser> <!-- To use a different browser, use e.g. mvn clean verify -Darquillian.browser=firefox -->
@@ -244,6 +245,12 @@
             <groupId>io.github.bonigarcia</groupId>
             <artifactId>webdrivermanager</artifactId>
             <version>${test.webdrivermanager.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${test.zxing.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

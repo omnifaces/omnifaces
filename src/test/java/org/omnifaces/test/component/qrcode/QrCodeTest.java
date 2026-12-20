@@ -1,0 +1,77 @@
+/*
+ * Copyright OmniFaces
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+ * an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations under the License.
+ */
+package org.omnifaces.test.component.qrcode;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import jakarta.el.ELContext;
+import jakarta.el.ValueExpression;
+import jakarta.faces.context.FacesContext;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.omnifaces.component.output.QrCode;
+import org.omnifaces.util.QrCodes.ErrorCorrection;
+
+class QrCodeTest {
+
+    private MockedStatic<FacesContext> facesContext;
+
+    @BeforeEach
+    void setup() {
+        var context = mock(FacesContext.class);
+        when(context.getELContext()).thenReturn(mock(ELContext.class));
+        facesContext = mockStatic(FacesContext.class);
+        facesContext.when(FacesContext::getCurrentInstance).thenReturn(context);
+    }
+
+    @AfterEach
+    void teardown() {
+        facesContext.close();
+    }
+
+    @Test
+    void errorCorrectionDefaultsToM() {
+        assertEquals(ErrorCorrection.M, new QrCode().getErrorCorrection());
+    }
+
+    @Test
+    void errorCorrectionExpressionMayReturnStringOrEnum() {
+        assertEquals(ErrorCorrection.Q, createWithErrorCorrection("Q").getErrorCorrection());
+        assertEquals(ErrorCorrection.H, createWithErrorCorrection(ErrorCorrection.H).getErrorCorrection());
+    }
+
+    @Test
+    void invalidErrorCorrectionIsRejected() {
+        var qrCode = createWithErrorCorrection("X");
+        var message = assertThrows(IllegalArgumentException.class, qrCode::getErrorCorrection).getMessage();
+        assertTrue(message.startsWith("o:qrCode 'errorCorrection' attribute") && message.contains("'X'"), message);
+    }
+
+    private static QrCode createWithErrorCorrection(Object errorCorrection) {
+        var expression = mock(ValueExpression.class);
+        when(expression.getValue(any())).thenReturn(errorCorrection);
+        var qrCode = new QrCode();
+        qrCode.setValueExpression("errorCorrection", expression);
+        return qrCode;
+    }
+
+}
