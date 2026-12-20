@@ -21,7 +21,6 @@ import static java.util.logging.Level.FINEST;
 import static java.util.stream.Collectors.toSet;
 import static org.omnifaces.util.Components.getClosestParent;
 import static org.omnifaces.util.ComponentsLocal.getCurrentActionSource;
-import static org.omnifaces.util.FacesLocal.getApplicationAttribute;
 import static org.omnifaces.util.FacesLocal.getInitParameter;
 import static org.omnifaces.util.FacesLocal.getPackage;
 import static org.omnifaces.util.FacesLocal.getRequestParameter;
@@ -31,6 +30,8 @@ import static org.omnifaces.util.FacesLocal.isRenderResponse;
 import static org.omnifaces.util.FacesLocal.normalizeViewId;
 import static org.omnifaces.util.Reflection.accessField;
 import static org.omnifaces.util.Reflection.invokeMethod;
+import static org.omnifaces.util.Reflection.invokeStaticMethod;
+import static org.omnifaces.util.Reflection.toClass;
 import static org.omnifaces.util.Reflection.toClassOrNull;
 import static org.omnifaces.util.Utils.coalesce;
 import static org.omnifaces.util.Utils.stream;
@@ -117,7 +118,7 @@ public final class Hacks {
         "org.glassfish.mojarra.application.view.viewMapId" // Mojarra 5.x and newer.
     );
     private static final String MYFACES_SERIALIZED_VIEWS = "org.apache.myfaces.application.viewstate.StateCacheServerSide.SERIALIZED_VIEW";
-    private static final String MYFACES_VIEW_SCOPE_PROVIDER = "org.apache.myfaces.spi.ViewScopeProvider.INSTANCE";
+    private static final String MYFACES_VIEW_SCOPE_CONTEXT = "org.apache.myfaces.cdi.view.ViewScopeContext";
 
     private static final Set<String> MOJARRA_CACHED_SERVLET_MAPPING_KEYS = unmodifiableSet(
         "com.sun.faces.INVOCATION_PATH", // Mojarra 4.x and older.
@@ -399,11 +400,8 @@ public final class Hacks {
 
         if (count < 1) {
             viewScopeIdCounts.remove(viewScopeId);
-            var viewScopeProvider = getApplicationAttribute(context, MYFACES_VIEW_SCOPE_PROVIDER);
-
-            if (viewScopeProvider != null) { // This was removed in MyFaces 4.x and leveraged to CDI, see #729.
-                invokeMethod(viewScopeProvider, "destroyViewScopeMap", context, viewScopeId);
-            }
+            // Since MyFaces 4.1.5 the view scopes per session are capped, so one left behind can evict the one of an open view.
+            invokeStaticMethod(toClass(MYFACES_VIEW_SCOPE_CONTEXT), "destroyAll", context, viewScopeId);
         }
         else {
             viewScopeIdCounts.put(viewScopeId, count);

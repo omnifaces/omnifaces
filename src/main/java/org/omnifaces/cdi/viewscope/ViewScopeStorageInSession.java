@@ -214,15 +214,22 @@ public class ViewScopeStorageInSession implements ViewScopeStorage, Serializable
 
     /**
      * Returns the bean storage identifier of the current view. A pending one is remembered in the transient state of the view root, and an active one in the
-     * view map.
+     * view map. An active one is also remembered in the transient state of the view root for the duration of the current HTTP request, so that the current HTTP
+     * request keeps resolving it when the view map is concurrently destroyed. Performing the pending view state removal of an unloaded view destroys its view
+     * map.
      */
     private static UUID getViewBeanStorageId() {
         var viewRoot = getViewRoot();
-        var beanStorageId = (UUID) viewRoot.getTransientStateHelper().getTransient(BEAN_STORAGE_ID);
+        var transientState = viewRoot.getTransientStateHelper();
+        var beanStorageId = (UUID) transientState.getTransient(BEAN_STORAGE_ID);
 
         if (beanStorageId == null) {
             var viewMap = viewRoot.getViewMap(false); // Don't create the view scope for nothing.
             beanStorageId = viewMap != null ? (UUID) viewMap.get(BEAN_STORAGE_ID) : null;
+
+            if (beanStorageId != null) {
+                transientState.putTransient(BEAN_STORAGE_ID, beanStorageId);
+            }
         }
 
         return beanStorageId;

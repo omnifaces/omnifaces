@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -144,19 +143,6 @@ public class ViewScopedUnloadDuringActionIT extends OmniFacesIT {
 
     private String getProbe(String command) throws IOException {
         return readResponseBody(openConnection("probe/" + command, null));
-    }
-
-    private HttpURLConnection post(String action, String body, String cookies) throws IOException {
-        var connection = openConnection(action, cookies);
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-        connection.setDoOutput(true);
-
-        try (var output = connection.getOutputStream()) {
-            output.write(body.getBytes(UTF_8));
-        }
-
-        return connection;
     }
 
 }
