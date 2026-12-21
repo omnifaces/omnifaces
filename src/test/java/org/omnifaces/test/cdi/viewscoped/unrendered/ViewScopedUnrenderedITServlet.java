@@ -14,6 +14,7 @@ package org.omnifaces.test.cdi.viewscoped.unrendered;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -31,13 +32,14 @@ import org.omnifaces.util.Beans;
 /**
  * Exposes to the test, which runs outside the server, how many view scopes of the session of the request are held by OmniFaces and by the Faces implementation,
  * and how many view scoped beans of this test were created and destroyed. Each value is printed on its own line as <code>name=value</code>; -1 means that it is
- * not available.
+ * not available. The view scopes of the Faces implementation which are pending removal after an unload request are not counted.
  */
 @WebServlet("/probe")
 public class ViewScopedUnrenderedITServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
     private static final String[] BEAN_NAMES = { "main", "viewAction", "preRenderView", "build", "postback", "errorPage", "sibling", "jstl", "afterForm" };
+    private static final String PENDING_VIEW_STATE_REMOVALS = "omnifaces.PendingViewStateRemovals";
     private static final String[] MOJARRA_ACTIVE_VIEW_MAPS = {
         "com.sun.faces.application.view.activeViewMaps", // Mojarra 4.x
         "org.glassfish.mojarra.application.view.activeViewMaps" // Mojarra 5.x
@@ -55,7 +57,7 @@ public class ViewScopedUnrenderedITServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         StringBuilder output = new StringBuilder();
         output.append("activeViewScopes=").append(session == null ? -1 : getActiveViewScopes()).append('\n');
-        output.append("viewMaps=").append(session == null ? -1 : getViewMaps(session)).append('\n');
+        output.append("viewMaps=").append(session == null ? -1 : getViewMapsWithoutPendingRemovals(session)).append('\n');
 
         for (String name : BEAN_NAMES) {
             output.append("created.").append(name).append('=').append(probe.getCreated(name)).append('\n');
@@ -81,6 +83,12 @@ public class ViewScopedUnrenderedITServlet extends HttpServlet {
         catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static int getViewMapsWithoutPendingRemovals(HttpSession session) {
+        int viewMaps = getViewMaps(session);
+        Object pendingRemovals = session.getAttribute(PENDING_VIEW_STATE_REMOVALS);
+        return viewMaps > 0 && pendingRemovals instanceof Collection ? viewMaps - ((Collection<?>) pendingRemovals).size() : viewMaps;
     }
 
     private static int getViewMaps(HttpSession session) {

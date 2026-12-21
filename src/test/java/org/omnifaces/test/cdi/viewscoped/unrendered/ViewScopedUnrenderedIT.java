@@ -13,6 +13,7 @@
 package org.omnifaces.test.cdi.viewscoped.unrendered;
 
 import static java.net.HttpURLConnection.HTTP_MOVED_TEMP;
+import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static java.time.Duration.ofMillis;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,6 +31,7 @@ import java.util.Map;
 
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.TimeoutException;
@@ -92,6 +94,15 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
             .createDeployment();
     }
 
+    /**
+     * Gives each test its own session, so that neither the view scopes nor the unload request of the last page of a test affect the counts of the next test.
+     */
+    @AfterEach
+    public void endSession() {
+        disableUnload();
+        browser.manage().deleteAllCookies();
+    }
+
     @Test
     public void unrenderedViewsMustNotEvictOpenView() throws IOException {
         String beanId = bean.getText();
@@ -144,13 +155,19 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
 
     @Test
     public void renderedViewMustKeepBean() throws IOException {
-        Map<String, Integer> before = getCounts();
-        assertEquals(HTTP_OK, get("ViewScopedUnrenderedIT.xhtml").getResponseCode(), "response status");
-        Map<String, Integer> after = getCounts();
-        assertDelta(before, after, "activeViewScopes", 1);
-        assertViewMapCreated(before, after);
-        assertDelta(before, after, "created.main", 1);
-        assertDelta(before, after, "destroyed.main", 0);
+        assertRenderedViewKeepsBean();
+    }
+
+    /**
+     * An unload request leaves the view scope of the Faces implementation to be destroyed by the next view, which must still get a view scope of its own.
+     */
+    @Test
+    public void renderedViewAfterUnloadMustKeepBean() throws IOException {
+        disableUnload();
+        String unloadParams = "omnifaces.event=unload&id=" + getViewScopeId() + "&" + executeScript(SCRIPT_SERIALIZE_HIDDEN_FORM_FIELDS);
+        HttpURLConnection unload = post("ViewScopedUnrenderedIT.xhtml?omnifaces.event=unload", unloadParams);
+        assertEquals(HTTP_NO_CONTENT, unload.getResponseCode(), "unload response status");
+        assertRenderedViewKeepsBean();
     }
 
     @Test
@@ -359,8 +376,12 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
     }
 
     private void openWithoutUnload(String pageName) {
-        executeScript("OmniFaces.Unload.disable()"); // So that the counts are not affected by an unload request of the page opened by init().
+        disableUnload(); // So that the counts are not affected by an unload request of the page opened by init().
         open(pageName);
+    }
+
+    private void disableUnload() {
+        executeScript("window.OmniFaces?.Unload?.disable()"); // A page without view scoped bean has no unload script.
     }
 
     /**
@@ -390,6 +411,16 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
         catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private void assertRenderedViewKeepsBean() throws IOException {
+        Map<String, Integer> before = getCounts();
+        assertEquals(HTTP_OK, get("ViewScopedUnrenderedIT.xhtml").getResponseCode(), "response status");
+        Map<String, Integer> after = getCounts();
+        assertDelta(before, after, "activeViewScopes", 1);
+        assertViewMapCreated(before, after);
+        assertDelta(before, after, "created.main", 1);
+        assertDelta(before, after, "destroyed.main", 0);
     }
 
     private static void assertViewMapCreated(Map<String, Integer> before, Map<String, Integer> after) {
