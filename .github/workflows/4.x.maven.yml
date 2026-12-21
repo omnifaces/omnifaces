@@ -41,9 +41,14 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: maven
+    - name: Cache Maven repository of this server
+      uses: actions/cache@v5
+      with:
+        path: ~/.m2/repository
+        key: maven-4.x-${{matrix.server}}-${{hashFiles('pom.xml')}}
+        restore-keys: maven-4.x-${{matrix.server}}-
     - name: Test with Maven
-      run: mvn -B verify -P ${{matrix.server}}
+      run: mvn -B verify -Daether.connector.http.retryHandler.count=8 -P ${{matrix.server}}
 
   deploy:
     name: Deploy 4.x SNAPSHOT
