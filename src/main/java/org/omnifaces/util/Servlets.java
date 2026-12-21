@@ -350,14 +350,9 @@ public final class Servlets {
 
 		for (String parameter : parameters) {
 			if (parameter.contains("=")) {
-				String[] pair = parameter.split(quote("="));
-
-				if (pair.length == 0) {
-					continue;
-				}
-
+				String[] pair = parameter.split(quote("="), 2);
 				String key = decodeURLWithFallback(pair[0]);
-				String value = (pair.length > 1 && !isEmpty(pair[1])) ? decodeURLWithFallback(pair[1]) : "";
+				String value = decodeURLWithFallback(pair[1]);
 				addParamToMapIfNecessary(parameterMap, key, value);
 			}
 		}

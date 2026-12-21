@@ -148,6 +148,12 @@ public class TestServlets {
 		assertEquals(Collections.emptyMap(), Servlets.toParameterMap("="));
 		assertEquals(ImmutableMap.of("foo", asList("%")), Servlets.toParameterMap("foo=%"));
 		assertEquals(ImmutableMap.of("myParam", asList("123"), "anotherParam", asList("x")), Servlets.toParameterMap("myParam=123&=&anotherParam=x"));
+		assertEquals(Collections.emptyMap(), Servlets.toParameterMap("foo=&=bar&baz"));
+	}
+
+	@Test
+	public void testToParameterMapPreservesEqualsSignsInValue() {
+		assertEquals(ImmutableMap.of("data", asList("YQ=="), "expression", asList("a=b"), "encoded", asList("YQ==")), Servlets.toParameterMap("data=YQ==&expression=a=b&encoded=YQ%3D%3D"));
 	}
 
 }
