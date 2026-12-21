@@ -63,6 +63,9 @@ public class ValidateBeanIT extends OmniFacesIT {
     @FindBy(id = "validateDefaultWithMessageForViolating:inputMessage")
     private WebElement validateDefaultWithMessageForViolatingInputMessage;
 
+    @FindBy(id = "validateDefaultWithMessageForViolating:inputMessages")
+    private WebElement validateDefaultWithMessageForViolatingInputMessages;
+
     @FindBy(id = "validateDefaultWithMessageForViolating:formMessage")
     private WebElement validateDefaultWithMessageForViolatingFormMessage;
 
@@ -80,6 +83,57 @@ public class ValidateBeanIT extends OmniFacesIT {
 
     @FindBy(id = "validateDefaultWithMessageForViolatingAndForm:command")
     private WebElement validateDefaultWithMessageForViolatingAndFormCommand;
+
+    @FindBy(id = "validateConstrainedBean:number1")
+    private WebElement validateConstrainedBeanNumber1;
+
+    @FindBy(id = "validateConstrainedBean:number2")
+    private WebElement validateConstrainedBeanNumber2;
+
+    @FindBy(id = "validateConstrainedBean:command")
+    private WebElement validateConstrainedBeanCommand;
+
+    @FindBy(id = "validateConstrainedBeanRequired:number2")
+    private WebElement validateConstrainedBeanRequiredNumber2;
+
+    @FindBy(id = "validateConstrainedBeanRequired:command")
+    private WebElement validateConstrainedBeanRequiredCommand;
+
+    @FindBy(id = "validateConstrainedBeanNested:number1")
+    private WebElement validateConstrainedBeanNestedNumber1;
+
+    @FindBy(id = "validateConstrainedBeanNested:number2")
+    private WebElement validateConstrainedBeanNestedNumber2;
+
+    @FindBy(id = "validateConstrainedBeanNested:command")
+    private WebElement validateConstrainedBeanNestedCommand;
+
+    @FindBy(id = "validateConstrainedBeanTwice:number1")
+    private WebElement validateConstrainedBeanTwiceNumber1;
+
+    @FindBy(id = "validateConstrainedBeanTwice:number2")
+    private WebElement validateConstrainedBeanTwiceNumber2;
+
+    @FindBy(id = "validateConstrainedBeanTwice:command")
+    private WebElement validateConstrainedBeanTwiceCommand;
+
+    @FindBy(id = "validateConstrainedBeanTwiceFailing:number1")
+    private WebElement validateConstrainedBeanTwiceFailingNumber1;
+
+    @FindBy(id = "validateConstrainedBeanTwiceFailing:number2")
+    private WebElement validateConstrainedBeanTwiceFailingNumber2;
+
+    @FindBy(id = "validateConstrainedBeanTwiceFailing:command")
+    private WebElement validateConstrainedBeanTwiceFailingCommand;
+
+    @FindBy(id = "validateInterceptedBeanNested:number1")
+    private WebElement validateInterceptedBeanNestedNumber1;
+
+    @FindBy(id = "validateInterceptedBeanNested:number2")
+    private WebElement validateInterceptedBeanNestedNumber2;
+
+    @FindBy(id = "validateInterceptedBeanNested:command")
+    private WebElement validateInterceptedBeanNestedCommand;
 
     @FindBy(id = "validateClassLevelDefault:number1")
     private WebElement validateClassLevelDefaultNumber1;
@@ -717,6 +771,7 @@ public class ValidateBeanIT extends OmniFacesIT {
         validateDefaultWithMessageForViolatingInput.sendKeys("x");
         guardAjax(validateDefaultWithMessageForViolatingCommand::click);
         assertEquals("inputLabel: default", validateDefaultWithMessageForViolatingInputMessage.getText());
+        assertEquals("inputLabel: default", validateDefaultWithMessageForViolatingInputMessages.getText());
         assertEquals("", validateDefaultWithMessageForViolatingFormMessage.getText()); // Should NOT equal "unused" coming from @NotNull unused.
 
         validateDefaultWithMessageForViolatingInput.clear();
@@ -740,6 +795,94 @@ public class ValidateBeanIT extends OmniFacesIT {
         assertEquals("", validateDefaultWithMessageForViolatingAndFormInputMessage.getText());
         assertEquals("unused", validateDefaultWithMessageForViolatingAndFormFormMessage.getText());
         assertEquals("", getMessagesText());
+    }
+
+    /**
+     * The class level constraint of a CDI managed bean is validated with the submitted values.
+     */
+    @Test
+    void validateConstrainedBean() {
+        validateConstrainedBeanNumber1.sendKeys("2");
+        validateConstrainedBeanNumber2.sendKeys("1");
+        guardAjax(validateConstrainedBeanCommand::click);
+        assertEquals("number1Label, number2Label: invalidBean", getMessagesText());
+
+        validateConstrainedBeanNumber2.sendKeys("0"); // So it becomes 10
+        guardAjax(validateConstrainedBeanCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
+    }
+
+    /**
+     * An input which fails on required shows only the required message, not the violation of the model value.
+     */
+    @Test
+    void validateConstrainedBeanRequired() {
+        validateConstrainedBeanRequiredNumber2.sendKeys("1");
+        guardAjax(validateConstrainedBeanRequiredCommand::click);
+        assertEquals("required", getMessagesText());
+    }
+
+    /**
+     * The nested properties of a CDI managed bean with a class level constraint are validated with the submitted values, and an invalid input of a nested
+     * property shows only the message of its own validation.
+     */
+    @Test
+    void validateConstrainedBeanNested() {
+        validateConstrainedBeanNestedNumber1.sendKeys("2");
+        validateConstrainedBeanNestedNumber2.sendKeys("1");
+        guardAjax(validateConstrainedBeanNestedCommand::click);
+        assertEquals("number1Label, number2Label: invalidEntity", getMessagesText());
+
+        validateConstrainedBeanNestedNumber1.clear();
+        validateConstrainedBeanNestedNumber1.sendKeys("-1");
+        guardAjax(validateConstrainedBeanNestedCommand::click);
+        assertEquals("number1Label: negative", getMessagesText());
+
+        validateConstrainedBeanNestedNumber1.clear();
+        validateConstrainedBeanNestedNumber1.sendKeys("0");
+        guardAjax(validateConstrainedBeanNestedCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
+    }
+
+    /**
+     * Inputs invalidated by the first <code>o:validateBean</code> do not hide the violations of the second one.
+     */
+    @Test
+    void validateConstrainedBeanTwice() {
+        validateConstrainedBeanTwiceNumber1.sendKeys("30");
+        validateConstrainedBeanTwiceNumber2.sendKeys("20");
+        guardAjax(validateConstrainedBeanTwiceCommand::click);
+        assertTrue(getMessagesText().contains("number1Label, number2Label: invalidBean"));
+        assertTrue(getMessagesText().contains("number1Label, number2Label: group"));
+    }
+
+    /**
+     * The form can be corrected and submitted again after the constraint validator of the first <code>o:validateBean</code> has thrown an exception.
+     */
+    @Test
+    void validateConstrainedBeanTwiceFailing() {
+        validateConstrainedBeanTwiceFailingNumber1.sendKeys("1");
+        guardAjax(validateConstrainedBeanTwiceFailingCommand::click);
+        assertTrue(getMessagesText().contains("ValidationException"));
+
+        validateConstrainedBeanTwiceFailingNumber2.sendKeys("2");
+        guardAjax(validateConstrainedBeanTwiceFailingCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
+    }
+
+    /**
+     * The nested properties of an intercepted CDI managed bean are validated with the submitted values.
+     */
+    @Test
+    void validateInterceptedBeanNested() {
+        validateInterceptedBeanNestedNumber1.sendKeys("2");
+        validateInterceptedBeanNestedNumber2.sendKeys("1");
+        guardAjax(validateInterceptedBeanNestedCommand::click);
+        assertEquals("number1Label, number2Label: invalidEntity", getMessagesText());
+
+        validateInterceptedBeanNestedNumber2.sendKeys("0"); // So it becomes 10
+        guardAjax(validateInterceptedBeanNestedCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
     }
 
     @Test

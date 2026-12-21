@@ -354,14 +354,9 @@ public final class Servlets {
 
         for (var parameter : parameters) {
             if (parameter.contains("=")) {
-                var pair = parameter.split(quote("="));
-
-                if (pair.length == 0) {
-                    continue;
-                }
-
+                var pair = parameter.split(quote("="), 2);
                 var key = decodeURLWithFallback(pair[0]);
-                var value = pair.length > 1 && !isEmpty(pair[1]) ? decodeURLWithFallback(pair[1]) : "";
+                var value = decodeURLWithFallback(pair[1]);
                 addParamToMapIfNecessary(parameterMap, key, value);
             }
         }

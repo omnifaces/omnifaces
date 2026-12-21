@@ -12,9 +12,12 @@
  */
 package org.omnifaces.test.taghandler.validatebean;
 
+import jakarta.validation.constraints.Min;
+
 @ValidateBeanITEntityConstraint
 public class ValidateBeanITEntity {
 
+    @Min(value = 0, message = "negative")
     private Integer number1;
     private Integer number2;
 

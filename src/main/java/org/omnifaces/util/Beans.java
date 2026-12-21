@@ -360,7 +360,9 @@ public final class Beans {
     }
 
     /**
-     * Returns the actual instance or class of the given object or class if it is actually a CDI proxy as per {@link Beans#isProxy(Object)}.
+     * Returns the actual instance or class of the given object or class if it is actually a CDI proxy as per {@link Beans#isProxy(Object)}. The actual instance
+     * of an intercepted bean is an instance of a generated subclass of the bean class, for which {@link Beans#isProxy(Object)} also returns <code>true</code>.
+     * An intercepted bean without a normal scope, such as a dependent bean, has no client proxy and is returned as is.
      *
      * @param <T> The generic CDI managed bean type.
      * @param object The object or class to be unwrapped.

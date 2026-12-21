@@ -170,9 +170,14 @@ public final class BeansLocal {
         if (object instanceof Class<?> clazz) {
             return (T) clazz.getSuperclass();
         }
-        else {
-            return (T) getInstance(beanManager, object.getClass().getSuperclass());
+
+        var bean = resolve(beanManager, object.getClass().getSuperclass());
+
+        if (bean == null) {
+            return null;
         }
+
+        return beanManager.isNormalScope(bean.getScope()) ? (T) getInstance(beanManager, bean, true) : object;
     }
 
     /**

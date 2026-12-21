@@ -21,9 +21,11 @@ import static java.text.MessageFormat.format;
 import static java.util.Arrays.asList;
 import static java.util.Arrays.stream;
 import static java.util.Collections.singleton;
+import static java.util.logging.Level.FINEST;
 import static java.util.logging.Level.SEVERE;
 import static java.util.logging.Level.WARNING;
 import static org.omnifaces.el.ExpressionInspector.getValueReference;
+import static org.omnifaces.util.Beans.isProxy;
 import static org.omnifaces.util.Beans.unwrapIfNecessary;
 import static org.omnifaces.util.Components.VALUE_ATTRIBUTE;
 import static org.omnifaces.util.Components.getClosestParent;
@@ -47,6 +49,7 @@ import static org.omnifaces.util.Messages.addError;
 import static org.omnifaces.util.Messages.addGlobalError;
 import static org.omnifaces.util.Reflection.getBaseBeanPropertyPaths;
 import static org.omnifaces.util.Reflection.instance;
+import static org.omnifaces.util.Reflection.modifyField;
 import static org.omnifaces.util.Reflection.setBeanProperties;
 import static org.omnifaces.util.Reflection.toClass;
 import static org.omnifaces.util.Utils.csvToList;
@@ -62,10 +65,12 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -205,6 +210,11 @@ import org.omnifaces.vdl.FacesTagHandler;
  * {@link FacesContext#isValidationFailed()} in the action method to see if it has failed or not.
  *
  * <h2>Faces messages</h2>
+ * <p>
+ * When using <code>&lt;o:validateBean method="validateCopy" /&gt;</code> (which is the default), then a violation of a property is not shown when the
+ * associated input component is already invalid by its own conversion or validation. It is only shown once the input component's own validation error is
+ * resolved. This also applies when the violation comes from another validation group. Class level violations are not affected, unless their property path
+ * refers to the property of such an input component.
  * <p>
  * By default, the faces message is added with client ID of the parent {@link UIForm}.
  *
@@ -495,7 +505,7 @@ public class ValidateBean extends TagHandler {
             @Override
             public void invoke() {
                 var context = FacesContext.getCurrentInstance();
-                validate(context, form, bean, unwrapIfNecessary(bean), new HashSet<>(0), showMessageForAndFallback, false);
+                validate(context, form, bean, getViolations(unwrapIfNecessary(bean)), new HashSet<>(0), showMessageForAndFallback, false);
             }
 
         };
@@ -506,13 +516,17 @@ public class ValidateBean extends TagHandler {
     /**
      * Before validations phase of current request, collect all client IDs and bean properties.
      *
-     * After validations phase of current request, create a copy of the bean, set all collected properties there, then validate copied bean and proceed to
-     * render response on fail.
+     * After validations phase of current request, collect all properties of invalid inputs, create a copy of the bean, set all collected properties there, then
+     * validate copied bean and proceed to render response on fail. Violations of properties of invalid inputs are skipped, because these inputs already show
+     * the message of their own validation. The validation of the copied bean can invalidate inputs as well, hence it starts only after every
+     * <code>&lt;o:validateBean&gt;</code> in the form has collected its properties of invalid inputs.
      */
     private void validateCopiedBean(UIForm form, Object bean, Entry<String, String> showMessageForAndFallback) {
         var collectedClientIds = new HashSet<String>();
         var collectedProperties = new HashMap<PropertyPath, Object>();
-        var knownBaseProperties = getBaseBeanPropertyPaths(bean, this::isValidAnnotationPresent);
+        var invalidProperties = new ArrayList<Entry<Object, String>>();
+        var actualBean = unwrapIfNecessary(bean);
+        var knownBaseProperties = getBaseBeanPropertyPaths(actualBean, this::isValidAnnotationPresent);
         var collectingInputs = new ArrayList<UIInput>();
         var collectBeanProperties = new ValidateBeanCallback() {
 
@@ -531,32 +545,50 @@ public class ValidateBean extends TagHandler {
 
         };
 
-        var checkConstraints = new ValidateBeanCallback() {
+        var collectInvalidProperties = new ValidateBeanCallback() {
 
             @Override
             public void invoke() {
                 var context = FacesContext.getCurrentInstance();
                 collectingInputs.forEach(ValidateBean::removeCollectingValidator);
-                var copiedBean = getCopier(context, copier).copy(unwrapIfNecessary(bean));
+
+                if (context.isValidationFailed()) {
+                    forEachInputWithMatchingBase(context, form, knownBaseProperties.keySet(), input -> addPropertyIfInvalid(context, input, invalidProperties));
+                }
+            }
+
+        };
+
+        var checkConstraints = new ValidateBeanCallback() {
+
+            @Override
+            public void invoke() {
+                var context = FacesContext.getCurrentInstance();
+                var copiedBean = getCopier(context, copier).copy(toProxylessInstance(actualBean));
                 setBeanProperties(copiedBean, collectedProperties);
-                validate(context, form, bean, copiedBean, collectedClientIds, showMessageForAndFallback, true);
+                var violations = getViolations(copiedBean);
+                violations.removeIf(violation -> isAnyPropertyViolated(actualBean, violation, invalidProperties));
+                validate(context, form, actualBean, violations, collectedClientIds, showMessageForAndFallback, true);
             }
 
         };
 
         subscribeToRequestBeforePhase(PROCESS_VALIDATIONS, collectBeanProperties);
-        subscribeToRequestAfterPhase(PROCESS_VALIDATIONS, checkConstraints);
+        subscribeToRequestAfterPhase(PROCESS_VALIDATIONS, collectInvalidProperties);
+        subscribeToRequestBeforePhase(PROCESS_VALIDATIONS, () -> subscribeToRequestAfterPhase(PROCESS_VALIDATIONS, checkConstraints));
     }
 
     /**
      * Returns true if the property associated with given getter method is annotated with {@link Valid}.
      */
     private boolean isValidAnnotationPresent(Method getter) {
-        if (getter.isAnnotationPresent(Valid.class)) {
+        var proxylessGetter = getProxylessMethod(getter);
+
+        if (proxylessGetter.isAnnotationPresent(Valid.class)) {
             return true;
         }
 
-        var beanClass = getter.getDeclaringClass();
+        var beanClass = proxylessGetter.getDeclaringClass();
 
         if (beanClass.isAnnotationPresent(Valid.class)) {
             return true;
@@ -602,20 +634,25 @@ public class ValidateBean extends TagHandler {
         subscribeToRequestBeforePhase(PROCESS_VALIDATIONS, validateForm);
     }
 
+    /**
+     * Returns a modifiable set of all constraint violations of the given bean for the specified validation groups.
+     */
     @SuppressWarnings({ "rawtypes" })
-    private void validate(
-        FacesContext context, UIForm form, Object actualBean, Object validableBean, Set<String> clientIds,
-        Entry<String, String> showMessageForAndFallback, boolean renderResponseOnFail
-    )
-    {
+    private Set<ConstraintViolation<?>> getViolations(Object bean) {
         var groupClasses = new ArrayList<Class>();
 
         for (var group : csvToList(validationGroups)) {
             groupClasses.add(toClass(group));
         }
 
-        var violations = validateBean(validableBean, groupClasses.toArray(new Class[groupClasses.size()]));
+        return new LinkedHashSet<>(validateBean(bean, groupClasses.toArray(new Class[groupClasses.size()])));
+    }
 
+    private void validate(
+        FacesContext context, UIForm form, Object actualBean, Set<ConstraintViolation<?>> violations, Set<String> clientIds,
+        Entry<String, String> showMessageForAndFallback, boolean renderResponseOnFail
+    )
+    {
         if (!violations.isEmpty()) {
             var target = showMessageForAndFallback.getKey();
 
@@ -741,6 +778,78 @@ public class ValidateBean extends TagHandler {
         }
 
         return null;
+    }
+
+    private static void addPropertyIfInvalid(FacesContext context, UIInput input, List<Entry<Object, String>> invalidProperties) {
+        if (!input.isValid()) {
+            var valueReference = getValueReference(context.getELContext(), input.getValueExpression(VALUE_ATTRIBUTE));
+            invalidProperties.add(new SimpleEntry<>(valueReference.getBase(), String.valueOf(valueReference.getProperty())));
+        }
+    }
+
+    private static boolean isAnyPropertyViolated(Object bean, ConstraintViolation<?> violation, List<Entry<Object, String>> properties) {
+        return !properties.isEmpty() && resolveViolatedBasesAndProperties(bean, violation).stream().anyMatch(
+            violated -> properties.stream().anyMatch(property -> property.getKey() == violated.getKey() && property.getValue().equals(violated.getValue()))
+        );
+    }
+
+    /**
+     * Returns an instance of the actual bean class with the same field values when the given bean is an instance of a generated proxy class, such as an
+     * intercepted CDI bean. A copy of a proxy misses the interceptor handler and is therefore not usable. Returns the given bean itself when it is not a proxy
+     * or when the actual bean class cannot be instantiated or accessed.
+     */
+    private static Object toProxylessInstance(Object bean) {
+        if (!isProxy(bean)) {
+            return bean;
+        }
+
+        var beanClass = unwrapIfNecessary(bean.getClass());
+
+        try {
+            var constructor = beanClass.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            var instance = constructor.newInstance();
+
+            for (Class<?> type = beanClass; type != Object.class; type = type.getSuperclass()) {
+                copyFields(type, bean, instance);
+            }
+
+            return instance;
+        }
+        catch (Exception ignore) {
+            logger.log(FINEST, "Ignoring thrown exception; the proxy itself will be copied instead.", ignore);
+            return bean;
+        }
+    }
+
+    /**
+     * Returns the method which is overridden by the given method when it is declared by a generated proxy class. Annotations and fields of the actual bean
+     * class are not available via the proxy class. Returns the given method itself when it is not declared by a proxy class or when it does not override any
+     * method.
+     */
+    private static Method getProxylessMethod(Method method) {
+        var declaringClass = method.getDeclaringClass();
+
+        if (!isProxy(declaringClass)) {
+            return method;
+        }
+
+        try {
+            return unwrapIfNecessary(declaringClass).getMethod(method.getName(), method.getParameterTypes());
+        }
+        catch (NoSuchMethodException ignore) {
+            logger.log(FINEST, "Ignoring thrown exception; the method is declared by the proxy class only.", ignore);
+            return method;
+        }
+    }
+
+    private static void copyFields(Class<?> type, Object source, Object target) throws IllegalAccessException {
+        for (var field : type.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) {
+                field.setAccessible(true);
+                modifyField(target, field, field.get(source));
+            }
+        }
     }
 
     private static Copier getCopier(FacesContext context, String copierName) {
