@@ -42,9 +42,14 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
-        cache: maven
+    - name: Cache Maven repository of this server
+      uses: actions/cache@v6
+      with:
+        path: ~/.m2/repository
+        key: maven-5.x-${{matrix.server}}-${{hashFiles('pom.xml')}}
+        restore-keys: maven-5.x-${{matrix.server}}-
     - name: Test with Maven
-      run: mvn -B verify -P ${{matrix.server}} -Dfailsafe.rerunFailingTestsCount=2
+      run: mvn -B verify -Daether.connector.http.retryHandler.count=8 -P ${{matrix.server}} -Dfailsafe.rerunFailingTestsCount=2
     - name: Upload coverage reports
       if: ${{!cancelled() && matrix.server == 'wildfly-mojarra'}}
       uses: actions/upload-artifact@v7
