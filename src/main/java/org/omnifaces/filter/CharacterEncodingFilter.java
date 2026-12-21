@@ -16,11 +16,16 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.util.logging.Logger;
 
 import jakarta.faces.context.ExternalContext;
 import jakarta.faces.context.PartialViewContext;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletContainerInitializer;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebListener;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -32,6 +37,17 @@ import jakarta.servlet.http.HttpSession;
  * Faces/Facelets gets the chance to set it during the restore view phase. PrimeFaces 3.x for example is known to do that. During ajax requests, it will call
  * {@link ExternalContext#getRequestParameterMap()} inside {@link PartialViewContext#isAjaxRequest()} right before building/restoring the view, which will
  * implicitly set the request body character encoding to the server-default value, which is not UTF-8 per se.
+ *
+ * <h2>Replacement</h2>
+ * <p>
+ * Since Servlet 4.0, the container can do the same without a filter. Remove this filter and add the following to <code>web.xml</code>:
+ *
+ * <pre>
+ * &lt;request-character-encoding&gt;UTF-8&lt;/request-character-encoding&gt;
+ * </pre>
+ * <p>
+ * If the application has no <code>web.xml</code>, then call {@link ServletContext#setRequestCharacterEncoding(String)} during startup, for example in a
+ * {@link ServletContainerInitializer}, or in a {@link ServletContextListener} annotated with {@link WebListener}. Spring Boot already uses UTF-8 by default.
  *
  * <h2>Installation</h2>
  * <p>
@@ -74,14 +90,21 @@ import jakarta.servlet.http.HttpSession;
  * @author Bauke Scholtz
  * @since 1.2
  * @see HttpFilter
+ * @deprecated Since OmniFaces 5.6. Use <code>&lt;request-character-encoding&gt;</code> in <code>web.xml</code> or
+ * {@link ServletContext#setRequestCharacterEncoding(String)} instead, which were introduced in Servlet 4.0.
  */
+@Deprecated(since = "5.6", forRemoval = true)
 public class CharacterEncodingFilter extends HttpFilter {
 
     // Constants ------------------------------------------------------------------------------------------------------
 
+    private static final Logger logger = Logger.getLogger(CharacterEncodingFilter.class.getName());
+
     private static final String INIT_PARAM_ENCODING = "encoding";
     private static final Charset DEFAULT_ENCODING = UTF_8;
     private static final String ERROR_ENCODING = "The 'encoding' init param must represent a valid charset. Encountered an invalid charset of '%s'.";
+    private static final String WARNING_DEPRECATED = "CharacterEncodingFilter is deprecated and will be removed in a future version."
+        + " The proper replacement is <request-character-encoding>%s</request-character-encoding> in web.xml.";
 
     // Vars -----------------------------------------------------------------------------------------------------------
 
@@ -90,7 +113,7 @@ public class CharacterEncodingFilter extends HttpFilter {
     // Actions --------------------------------------------------------------------------------------------------------
 
     /**
-     * Initializes the filter parameters.
+     * Initializes the filter parameters and logs a deprecation warning with the replacement for <code>web.xml</code>.
      */
     @Override
     public void init() throws ServletException {
@@ -104,6 +127,8 @@ public class CharacterEncodingFilter extends HttpFilter {
                 throw new ServletException(ERROR_ENCODING.formatted(encodingParam), e);
             }
         }
+
+        logger.warning(() -> WARNING_DEPRECATED.formatted(encoding.name()));
     }
 
     /**
