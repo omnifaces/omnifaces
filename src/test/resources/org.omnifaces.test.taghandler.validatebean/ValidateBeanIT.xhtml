@@ -125,6 +125,18 @@
 			<o:validateBean value="#{validateBeanITConstrainedBean}" validationGroups="org.omnifaces.test.taghandler.validatebean.ValidateBeanITValidationGroup" />
 		</o:form>
 
+		<o:form id="validateConstrainedBeanTwiceFailing">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITConstrainedBean.entity.number1}" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITConstrainedBean.entity.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITConstrainedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITConstrainedBean}" />
+			<o:validateBean value="#{validateBeanITConstrainedBean}" />
+		</o:form>
+
 		<o:form id="validateInterceptedBeanNested">
 			<h:inputText id="number1" label="number1Label" value="#{validateBeanITInterceptedBean.entity.number1}" />
 			<h:inputText id="number2" label="number2Label" value="#{validateBeanITInterceptedBean.entity.number2}" />

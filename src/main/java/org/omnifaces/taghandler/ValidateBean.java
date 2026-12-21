@@ -504,6 +504,7 @@ public class ValidateBean extends TagHandler {
 
 		ValidateBeanCallback collectInvalidProperties = new ValidateBeanCallback() { @Override public void run() {
 			FacesContext context = FacesContext.getCurrentInstance();
+			forEachInputWithMatchingBase(context, form, knownBaseProperties.keySet(), ValidateBean::removeCollectingValidator);
 
 			if (context.isValidationFailed()) {
 				forEachInputWithMatchingBase(context, form, knownBaseProperties.keySet(), input -> addPropertyIfInvalid(context, input, invalidProperties));
@@ -512,7 +513,6 @@ public class ValidateBean extends TagHandler {
 
 		ValidateBeanCallback checkConstraints = new ValidateBeanCallback() { @Override public void run() {
 			FacesContext context = FacesContext.getCurrentInstance();
-			forEachInputWithMatchingBase(context, form, knownBaseProperties.keySet(), ValidateBean::removeCollectingValidator);
 			Object copiedBean = getCopier(context, copier).copy(toProxylessInstance(actualBean));
 			setBeanProperties(copiedBean, collectedProperties);
 			Set<ConstraintViolation<?>> violations = getViolations(copiedBean);

@@ -116,6 +116,15 @@ public class ValidateBeanIT extends OmniFacesIT {
 	@FindBy(id="validateConstrainedBeanTwice:command")
 	private WebElement validateConstrainedBeanTwiceCommand;
 
+	@FindBy(id="validateConstrainedBeanTwiceFailing:number1")
+	private WebElement validateConstrainedBeanTwiceFailingNumber1;
+
+	@FindBy(id="validateConstrainedBeanTwiceFailing:number2")
+	private WebElement validateConstrainedBeanTwiceFailingNumber2;
+
+	@FindBy(id="validateConstrainedBeanTwiceFailing:command")
+	private WebElement validateConstrainedBeanTwiceFailingCommand;
+
 	@FindBy(id="validateInterceptedBeanNested:number1")
 	private WebElement validateInterceptedBeanNestedNumber1;
 
@@ -831,6 +840,20 @@ public class ValidateBeanIT extends OmniFacesIT {
 		guardAjax(validateConstrainedBeanTwiceCommand).click();
 		assertTrue(messages.getText().contains("number1Label, number2Label: invalidBean"));
 		assertTrue(messages.getText().contains("number1Label, number2Label: group"));
+	}
+
+	/**
+	 * The form can be corrected and submitted again after the constraint validator of the first <code>o:validateBean</code> has thrown an exception.
+	 */
+	@Test
+	public void validateConstrainedBeanTwiceFailing() {
+		validateConstrainedBeanTwiceFailingNumber1.sendKeys("1");
+		guardAjax(validateConstrainedBeanTwiceFailingCommand).click();
+		assertTrue(messages.getText().contains("ValidationException"));
+
+		validateConstrainedBeanTwiceFailingNumber2.sendKeys("2");
+		guardAjax(validateConstrainedBeanTwiceFailingCommand).click();
+		assertEquals("actionSuccess", messages.getText());
 	}
 
 	/**
