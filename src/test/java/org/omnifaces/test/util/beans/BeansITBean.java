@@ -14,6 +14,7 @@ package org.omnifaces.test.util.beans;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.enterprise.inject.spi.BeanManager;
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.omnifaces.util.Beans;
@@ -24,6 +25,9 @@ public class BeansITBean {
 
 	private ClassLoader contextClassLoader;
 	private BeanManager manager;
+
+	@Inject
+	private BeansITInterceptedDependentBean interceptedDependentBean;
 
 	public boolean isContextClassLoaderStable() {
 		ClassLoader currentContextClassLoader = Thread.currentThread().getContextClassLoader();
@@ -43,6 +47,10 @@ public class BeansITBean {
 		}
 
 		return manager == currentManager;
+	}
+
+	public boolean isInterceptedDependentBeanUnwrappedToItself() {
+		return Beans.isProxy(interceptedDependentBean) && Beans.unwrapIfNecessary(interceptedDependentBean) == interceptedDependentBean;
 	}
 
 }

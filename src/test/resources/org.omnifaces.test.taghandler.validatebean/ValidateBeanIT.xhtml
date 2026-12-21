@@ -60,10 +60,11 @@
 		<o:form id="validateDefaultWithMessageForViolating">
 			<h:inputText id="input" label="inputLabel" value="#{validateBeanITDefaultBean.input}" />
 			<h:message id="inputMessage" for="input" />
+			<h:messages id="inputMessages" for="input" />
 			<h:message id="formMessage" for="validateDefaultWithMessageForViolating" />
 
 			<h:commandButton id="command" action="#{validateBeanITDefaultBean.action}">
-				<f:ajax execute="@form" render="inputMessage formMessage :messages" />
+				<f:ajax execute="@form" render="inputMessage inputMessages formMessage :messages" />
 				<o:validateBean value="#{validateBeanITDefaultBean}" showMessageFor="@violating" />
 			</h:commandButton>
 		</o:form>
@@ -77,6 +78,62 @@
 				<f:ajax execute="@form" render="inputMessage formMessage :messages" />
 				<o:validateBean value="#{validateBeanITDefaultBean}" showMessageFor="@violating @form" />
 			</h:commandButton>
+		</o:form>
+
+		<o:form id="validateConstrainedBean">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITConstrainedBean.number1}" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITConstrainedBean.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITConstrainedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITConstrainedBean}" />
+		</o:form>
+
+		<o:form id="validateConstrainedBeanRequired">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITConstrainedBean.number1}" required="true" requiredMessage="required" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITConstrainedBean.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITConstrainedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITConstrainedBean}" validationGroups="org.omnifaces.test.taghandler.validatebean.ValidateBeanITValidationGroup" />
+		</o:form>
+
+		<o:form id="validateConstrainedBeanNested">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITConstrainedBean.entity.number1}" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITConstrainedBean.entity.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITConstrainedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITConstrainedBean}" />
+		</o:form>
+
+		<o:form id="validateConstrainedBeanTwice">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITConstrainedBean.number1}" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITConstrainedBean.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITConstrainedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITConstrainedBean}" />
+			<o:validateBean value="#{validateBeanITConstrainedBean}" validationGroups="org.omnifaces.test.taghandler.validatebean.ValidateBeanITValidationGroup" />
+		</o:form>
+
+		<o:form id="validateInterceptedBeanNested">
+			<h:inputText id="number1" label="number1Label" value="#{validateBeanITInterceptedBean.entity.number1}" />
+			<h:inputText id="number2" label="number2Label" value="#{validateBeanITInterceptedBean.entity.number2}" />
+
+			<h:commandButton id="command" action="#{validateBeanITInterceptedBean.action}">
+				<f:ajax execute="@form" render=":messages" />
+			</h:commandButton>
+
+			<o:validateBean value="#{validateBeanITInterceptedBean}" />
 		</o:form>
 
 		<o:form id="validateClassLevelDefault">

@@ -34,6 +34,9 @@ public class BeansIT extends OmniFacesIT {
 	@FindBy(id="managerRemembered")
 	private WebElement managerRemembered;
 
+	@FindBy(id="interceptedDependentBeanUnwrappedToItself")
+	private WebElement interceptedDependentBeanUnwrappedToItself;
+
 	@Deployment(testable=false)
 	public static WebArchive createDeployment() {
 		return createWebArchive(BeansIT.class);
@@ -46,6 +49,14 @@ public class BeansIT extends OmniFacesIT {
 			assertEquals("true", managerRemembered.getText(), "bean manager is the same instance during request " + request);
 			refresh();
 		}
+	}
+
+	/**
+	 * An intercepted dependent bean has no client proxy, so its reference already is the actual instance.
+	 */
+	@Test
+	public void interceptedDependentBeanIsUnwrappedToItself() {
+		assertEquals("true", interceptedDependentBeanUnwrappedToItself.getText());
 	}
 
 }
