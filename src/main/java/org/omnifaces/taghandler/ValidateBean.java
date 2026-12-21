@@ -528,6 +528,7 @@ public class ValidateBean extends TagHandler {
         var actualBean = unwrapIfNecessary(bean);
         var knownBaseProperties = getBaseBeanPropertyPaths(actualBean, this::isValidAnnotationPresent);
         var collectingInputs = new ArrayList<UIInput>();
+        var collectingValidator = new CollectingValidator(collectedClientIds, collectedProperties, knownBaseProperties);
         var collectBeanProperties = new ValidateBeanCallback() {
 
             @Override
@@ -536,7 +537,7 @@ public class ValidateBean extends TagHandler {
                 forEachInputWithMatchingBase(
                     context, form, knownBaseProperties.keySet(),
                     input -> {
-                        if (addCollectingValidatorIfAbsent(input, collectedClientIds, collectedProperties, knownBaseProperties)) {
+                        if (addCollectingValidatorIfAbsent(input, collectingValidator)) {
                             collectingInputs.add(input);
                         }
                     }
@@ -550,7 +551,7 @@ public class ValidateBean extends TagHandler {
             @Override
             public void invoke() {
                 var context = FacesContext.getCurrentInstance();
-                collectingInputs.forEach(ValidateBean::removeCollectingValidator);
+                collectingInputs.forEach(input -> input.removeValidator(collectingValidator));
 
                 if (context.isValidationFailed()) {
                     forEachInputWithMatchingBase(context, form, knownBaseProperties.keySet(), input -> addPropertyIfInvalid(context, input, invalidProperties));
@@ -749,35 +750,13 @@ public class ValidateBean extends TagHandler {
         forEachInputWithMatchingBase(context, form, bases, null, callback);
     }
 
-    private static boolean addCollectingValidatorIfAbsent(
-        UIInput input, Set<String> collectedClientIds, Map<PropertyPath, Object> collectedProperties,
-        Map<Object, PropertyPath> knownBaseProperties
-    )
-    {
-        if (getCollectingValidator(input) != null) {
+    private static boolean addCollectingValidatorIfAbsent(UIInput input, CollectingValidator collectingValidator) {
+        if (asList(input.getValidators()).contains(collectingValidator)) {
             return false; // An iterating component such as ui:repeat reuses one and the same input for all of its rows, so it must be collected only once.
         }
 
-        input.addValidator(new CollectingValidator(collectedClientIds, collectedProperties, knownBaseProperties));
+        input.addValidator(collectingValidator);
         return true;
-    }
-
-    private static void removeCollectingValidator(UIInput input) {
-        var collectingValidator = getCollectingValidator(input);
-
-        if (collectingValidator != null) {
-            input.removeValidator(collectingValidator);
-        }
-    }
-
-    private static Validator<?> getCollectingValidator(UIInput input) {
-        for (var validator : input.getValidators()) {
-            if (validator instanceof CollectingValidator) {
-                return validator;
-            }
-        }
-
-        return null;
     }
 
     private static void addPropertyIfInvalid(FacesContext context, UIInput input, List<Entry<Object, String>> invalidProperties) {
