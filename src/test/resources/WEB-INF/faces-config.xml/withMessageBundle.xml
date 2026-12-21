@@ -23,4 +23,7 @@
         <message-bundle>messages</message-bundle>
         <locale-config><default-locale>en</default-locale></locale-config>
     </application>
+    <factory>
+        <exception-handler-factory>org.omnifaces.exceptionhandler.FacesMessageExceptionHandlerFactory</exception-handler-factory>
+    </factory>
 </faces-config>
