@@ -44,8 +44,14 @@ public class ComponentsIT extends OmniFacesIT {
     @FindBy(id = "form:addScriptResource")
     private WebElement addScriptResource;
 
+    @FindBy(id = "form:buildView")
+    private WebElement buildView;
+
     @FindBy(id = "expressions")
     private WebElement expressions;
+
+    @FindBy(id = "buildViewResources")
+    private WebElement buildViewResources;
 
     @Deployment(testable = false)
     public static WebArchive createDeployment() {
@@ -82,6 +88,18 @@ public class ComponentsIT extends OmniFacesIT {
     void testPrimeFacesCommandButtonActionListener() {
         guardPrimeFacesAjax(primeFacesCommandButtonActionListener::click);
         assertEquals("[#{componentsITBean.submit()}]", expressions.getText());
+    }
+
+    /**
+     * The current view has already processed the resource dependencies of the PrimeFaces command button during the postback, the other view which is built in
+     * the same request must nonetheless get them as well.
+     */
+    @Test
+    void testBuildViewResourceDependencies() {
+        guardAjax(buildView::click);
+        var resources = buildViewResources.getText();
+        assertTrue(resources.contains("components.css"), "components.css should be a resource of the built view: " + resources);
+        assertTrue(resources.contains("core.js"), "core.js should be a resource of the built view: " + resources);
     }
 
     @Test

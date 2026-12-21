@@ -17,7 +17,9 @@ import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
 import static java.lang.reflect.Modifier.isStatic;
 import static java.util.Collections.emptyList;
+import static java.util.function.Function.identity;
 import static java.util.logging.Level.FINEST;
+import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
 import static org.omnifaces.util.Components.getClosestParent;
 import static org.omnifaces.util.ComponentsLocal.getCurrentActionSource;
@@ -125,6 +127,11 @@ public final class Hacks {
         "org.glassfish.mojarra.INVOCATION_PATH" // Mojarra 5.x and newer.
     );
     private static final String MYFACES_CACHED_SERVLET_MAPPING_KEY = "org.apache.myfaces.shared.application.DefaultViewHandlerSupport.CACHED_SERVLET_MAPPING";
+
+    private static final Set<String> MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS = unmodifiableSet(
+        "com.sun.faces.PROCESSED_RESOURCE_DEPENDENCIES", // Mojarra 4.x and older.
+        "org.glassfish.mojarra.PROCESSED_RESOURCE_DEPENDENCIES" // Mojarra 5.x and newer.
+    );
 
     private static final String FACES_5_GET_CURRENT_NONCE = "getCurrentNonce";
     private static final String MOJARRA_4_RESOURCE_HANDLER = "com.sun.faces.application.resource.ResourceHandlerImpl";
@@ -281,6 +288,36 @@ public final class Hacks {
     public static void clearCachedFacesServletMapping(FacesContext context) {
         context.getAttributes().keySet()
             .removeAll(isMyFacesUsed() ? Collections.singleton(MYFACES_CACHED_SERVLET_MAPPING_KEY) : MOJARRA_CACHED_SERVLET_MAPPING_KEYS);
+    }
+
+    /**
+     * Remove the resource dependencies which Mojarra has so far processed during the current request, so that a next view being built gets all resource
+     * dependencies of its components. Mojarra remembers them per request instead of per view and it only forgets them when the view root is replaced via
+     * {@link FacesContext#setViewRoot(UIViewRoot)}. MyFaces remembers them per view and therefore doesn't need this.
+     *
+     * @param context The involved faces context.
+     * @return The removed processed resource dependencies, to be passed to {@link #restoreProcessedResourceDependencies(FacesContext, Map)} afterwards.
+     * @since 5.5.10
+     */
+    static Map<String, Object> removeProcessedResourceDependencies(FacesContext context) {
+        var attributes = context.getAttributes();
+        return MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS.stream()
+            .filter(attributes::containsKey)
+            .collect(toMap(identity(), attributes::remove));
+    }
+
+    /**
+     * Restore the processed resource dependencies as previously removed by {@link #removeProcessedResourceDependencies(FacesContext)}, hereby discarding the
+     * ones processed in the meanwhile.
+     *
+     * @param context The involved faces context.
+     * @param removed The previously removed processed resource dependencies.
+     * @since 5.5.10
+     */
+    static void restoreProcessedResourceDependencies(FacesContext context, Map<String, Object> removed) {
+        var attributes = context.getAttributes();
+        attributes.keySet().removeAll(MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS);
+        attributes.putAll(removed);
     }
 
     /**
