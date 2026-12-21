@@ -105,12 +105,6 @@ jobs:
         path: ~/.sonar/cache
         key: ${{runner.os}}-sonar
         restore-keys: ${{runner.os}}-sonar
-    - name: Cache Maven packages
-      uses: actions/cache@v6
-      with:
-        path: ~/.m2
-        key: ${{runner.os}}-m2-${{hashFiles('**/pom.xml')}}
-        restore-keys: ${{runner.os}}-m2
     - name: Build with Maven
       run: mvn -B clean package -Dmaven.javadoc.skip=true -Dmaven.test.skip=true
     - name: Download coverage reports
