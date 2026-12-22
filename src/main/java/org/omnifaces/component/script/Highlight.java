@@ -15,15 +15,21 @@ package org.omnifaces.component.script;
 import static jakarta.faces.application.ResourceHandler.FACES_SCRIPT_LIBRARY_NAME;
 import static jakarta.faces.application.ResourceHandler.FACES_SCRIPT_RESOURCE_NAME;
 import static java.lang.Boolean.TRUE;
+import static java.util.Collections.emptySet;
 import static org.omnifaces.config.OmniFaces.OMNIFACES_LIBRARY_NAME;
 import static org.omnifaces.config.OmniFaces.OMNIFACES_SCRIPT_NAME;
+import static org.omnifaces.util.ComponentsLocal.getCurrentActionSource;
 import static org.omnifaces.util.ComponentsLocal.getCurrentForm;
+import static org.omnifaces.util.FacesLocal.isAjaxRequestWithPartialRendering;
+import static org.omnifaces.util.Utils.isBlank;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Set;
 
 import jakarta.faces.application.ResourceDependency;
+import jakarta.faces.component.ActionSource;
 import jakarta.faces.component.FacesComponent;
 import jakarta.faces.component.UIForm;
 import jakarta.faces.component.UIInput;
@@ -33,13 +39,15 @@ import jakarta.faces.component.visit.VisitResult;
 import jakarta.faces.context.FacesContext;
 
 import org.omnifaces.config.OmniFaces;
+import org.omnifaces.util.Json;
 import org.omnifaces.util.State;
 
 /**
  * <p>
  * The <code>&lt;o:highlight&gt;</code> is a helper component which highlights all invalid {@link UIInput} components and the associated labels by adding an
- * error style class to them. Additionally, it by default focuses the first invalid {@link UIInput} component. The <code>&lt;o:highlight /&gt;</code> component
- * can be placed anywhere in the view, as long as there's only one of it. Preferably put it somewhere in the master template for forms.
+ * error style class to them. Additionally, it by default focuses the first invalid {@link UIInput} component. It can also highlight all changed inputs. The
+ * <code>&lt;o:highlight /&gt;</code> component can be placed anywhere in the view, as long as there's only one of it. Preferably put it somewhere in the master
+ * template for forms.
  *
  * <pre>
  * &lt;h:form&gt;
@@ -49,6 +57,8 @@ import org.omnifaces.util.State;
  * &lt;/h:form&gt;
  * &lt;o:highlight /&gt;
  * </pre>
+ *
+ * <h2>Invalid inputs</h2>
  * <p>
  * The default error style class name is <code>error</code>. You need to specify a CSS style associated with the class yourself. For example,
  *
@@ -61,19 +71,47 @@ import org.omnifaces.util.State;
  * }
  * </pre>
  * <p>
- * You can override the default error style class by the <code>styleClass</code> attribute:
+ * You can override the default error style class by the <code>errorClass</code> attribute. It accepts multiple space separated style classes, as does the
+ * <code>changedClass</code> attribute.
  *
  * <pre>
- * &lt;o:highlight styleClass="invalid" /&gt;
+ * &lt;o:highlight errorClass="invalid" /&gt;
  * </pre>
  * <p>
  * You can disable the default focus on the first invalid input element setting the <code>focus</code> attribute.
  *
  * <pre>
- * &lt;o:highlight styleClass="invalid" focus="false" /&gt;
+ * &lt;o:highlight errorClass="invalid" focus="false" /&gt;
  * </pre>
  * <p>
  * Since version 2.5, the error style class will be removed from the input element and its associated label when the enduser starts using the input element.
+ *
+ * <h2>Changed inputs</h2>
+ * <p>
+ * Since version 5.6, you can also highlight all inputs whose value has been changed by the enduser, by specifying the <code>changedClass</code> attribute.
+ * There is no default changed style class; when the attribute is absent, then changed inputs are not highlighted.
+ *
+ * <pre>
+ * &lt;o:highlight changedClass="changed" /&gt;
+ * </pre>
+ * <p>
+ * You need to specify a CSS style associated with the class yourself. Note that the theme of a component library can override it while the input has focus. If
+ * the highlight must stay visible during focus, then use a stronger CSS rule. For example,
+ *
+ * <pre>
+ * .changed:not(label) {
+ *     outline: 2px solid #f90 !important;
+ * }
+ * </pre>
+ * <p>
+ * The changed style class will be added to the input element and its associated label when the value differs from the initial value, and it will be removed
+ * when the enduser changes the value back to the initial value. The initial value is the value during page load. It is retained when the input element is
+ * updated by an ajax request which is fired by an input component, such as <code>&lt;h:inputText&gt;&lt;f:ajax render="@this" /&gt;&lt;/h:inputText&gt;</code>.
+ * <p>
+ * When an ajax request is fired by any other component, such as a command button, and there is no validation error, then the submitted values of all executed
+ * inputs and the current values of all updated inputs become the new initial values. An immediate command button does not process the inputs, so then only the
+ * updated inputs get a new initial value. Note that a non-ajax submit always loads a new page and thus also sets new initial values, also when there is a
+ * validation error.
  *
  * @author Bauke Scholtz
  * @see OnloadScript
@@ -92,13 +130,16 @@ public class Highlight extends OnloadScript {
     // Private constants ----------------------------------------------------------------------------------------------
 
     private static final Set<VisitHint> VISIT_HINTS = EnumSet.of(VisitHint.SKIP_UNRENDERED);
-    private static final String DEFAULT_STYLECLASS = "error";
+    private static final String DEFAULT_ERRORCLASS = "error";
     private static final Boolean DEFAULT_FOCUS = TRUE;
-    private static final String SCRIPT = "OmniFaces.Highlight.apply([%s], '%s', %s);";
+    private static final String SCRIPT_ERRORS = "OmniFaces.Highlight.highlightErrors([%s], %s, %s);";
+    private static final String SCRIPT_CHANGES = "OmniFaces.Highlight.highlightChanges(%s, %s);";
 
     private enum PropertyKeys {
         // Cannot be uppercased. They have to exactly match the attribute names.
         styleClass,
+        errorClass,
+        changedClass,
         focus
     }
 
@@ -107,6 +148,21 @@ public class Highlight extends OnloadScript {
     private final State state = new State(getStateHelper());
 
     // Actions --------------------------------------------------------------------------------------------------------
+
+    /**
+     * Encode the script which highlights the invalid inputs if the validation has failed, and the script which highlights the changed inputs if the changed
+     * style class is specified.
+     */
+    @Override
+    public void encodeChildren(FacesContext context) throws IOException {
+        if (isValidationFailed(context)) {
+            encodeErrors(context);
+        }
+
+        if (isHighlightChanges()) {
+            encodeChanges(context);
+        }
+    }
 
     /**
      * Visit all components of the current {@link UIForm}, check if they are an instance of {@link UIInput} and are not {@link UIInput#isValid()} and finally
@@ -118,8 +174,7 @@ public class Highlight extends OnloadScript {
      * want the changed style class to be saved in the server side view state as it may result in potential inconsistencies because it's supposed to be an
      * one-time change.
      */
-    @Override
-    public void encodeChildren(FacesContext context) throws IOException {
+    private void encodeErrors(FacesContext context) throws IOException {
         var form = getCurrentForm(context);
 
         if (form == null) {
@@ -141,17 +196,28 @@ public class Highlight extends OnloadScript {
         });
 
         if (!clientIds.isEmpty()) {
-            context.getResponseWriter().write(SCRIPT.formatted(clientIds, getStyleClass(), isFocus()));
+            context.getResponseWriter().write(SCRIPT_ERRORS.formatted(clientIds, Json.encode(getErrorClass()), isFocus()));
         }
     }
 
     /**
-     * This component is per definiton only rendered when the current request is a postback request and the validation has failed.
+     * Render the script along with the client IDs whose inputs have been submitted by the current ajax request.
+     */
+    private void encodeChanges(FacesContext context) throws IOException {
+        context.getResponseWriter().write(SCRIPT_CHANGES.formatted(Json.encode(getChangedClass()), Json.encode(getSubmittedClientIds(context))));
+    }
+
+    /**
+     * This component is per definition only rendered when the current request is a postback request and the validation has failed, or when the changed style
+     * class is specified.
      */
     @Override
     public boolean isRendered() {
-        var context = getFacesContext();
-        return context.isPostback() && context.isValidationFailed() && super.isRendered();
+        return (isValidationFailed(getFacesContext()) || isHighlightChanges()) && super.isRendered();
+    }
+
+    private boolean isHighlightChanges() {
+        return !isBlank(getChangedClass());
     }
 
     // Getters/setters ------------------------------------------------------------------------------------------------
@@ -160,18 +226,62 @@ public class Highlight extends OnloadScript {
      * Returns the error style class which is to be applied on invalid inputs. Defaults to <code>error</code>.
      *
      * @return The error style class which is to be applied on invalid inputs.
+     * @deprecated Since 5.6; use {@link #getErrorClass()} instead.
      */
+    @Deprecated(since = "5.6")
     public String getStyleClass() {
-        return state.get(PropertyKeys.styleClass, DEFAULT_STYLECLASS);
+        return state.get(PropertyKeys.styleClass, DEFAULT_ERRORCLASS);
+    }
+
+    /**
+     * Sets the error style class which is to be applied on invalid inputs. Defaults to {@code "error"}. This is ignored when <code>errorClass</code> is set.
+     *
+     * @param styleClass The error style class which is to be applied on invalid inputs.
+     * @deprecated Since 5.6; use {@link #setErrorClass(String)} instead.
+     */
+    @Deprecated(since = "5.6")
+    public void setStyleClass(String styleClass) {
+        state.put(PropertyKeys.styleClass, styleClass);
+    }
+
+    /**
+     * Returns the error style class which is to be applied on invalid inputs. Defaults to <code>error</code>.
+     *
+     * @return The error style class which is to be applied on invalid inputs.
+     * @since 5.6
+     */
+    public String getErrorClass() {
+        return state.get(PropertyKeys.errorClass, getStyleClass());
     }
 
     /**
      * Sets the error style class which is to be applied on invalid inputs. Defaults to {@code "error"}.
      *
-     * @param styleClass The error style class which is to be applied on invalid inputs.
+     * @param errorClass The error style class which is to be applied on invalid inputs.
+     * @since 5.6
      */
-    public void setStyleClass(String styleClass) {
-        state.put(PropertyKeys.styleClass, styleClass);
+    public void setErrorClass(String errorClass) {
+        state.put(PropertyKeys.errorClass, errorClass);
+    }
+
+    /**
+     * Returns the changed style class which is to be applied on changed inputs. When it is <code>null</code> or blank, then changed inputs are not highlighted.
+     *
+     * @return The changed style class which is to be applied on changed inputs.
+     * @since 5.6
+     */
+    public String getChangedClass() {
+        return state.get(PropertyKeys.changedClass);
+    }
+
+    /**
+     * Sets the changed style class which is to be applied on changed inputs. When it is not set, then changed inputs are not highlighted.
+     *
+     * @param changedClass The changed style class which is to be applied on changed inputs.
+     * @since 5.6
+     */
+    public void setChangedClass(String changedClass) {
+        state.put(PropertyKeys.changedClass, changedClass);
     }
 
     /**
@@ -190,6 +300,42 @@ public class Highlight extends OnloadScript {
      */
     public void setFocus(boolean focus) {
         state.put(PropertyKeys.focus, focus);
+    }
+
+    // Helpers --------------------------------------------------------------------------------------------------------
+
+    private static boolean isValidationFailed(FacesContext context) {
+        return context.isPostback() && context.isValidationFailed();
+    }
+
+    /**
+     * Returns the client IDs whose inputs have been submitted by the current ajax request, or <code>null</code> when the changed inputs must stay as is. An
+     * ajax request which is fired by an input component merely synchronizes the input value with the model, hence it does not count as a submit. An immediate
+     * command component does not process the inputs, hence it submits none, but it can update inputs with new values.
+     */
+    private static Collection<String> getSubmittedClientIds(FacesContext context) {
+        if (!isAjaxRequestWithPartialRendering(context) || isValidationFailed(context)) {
+            return null;
+        }
+
+        var source = getCurrentActionSource(context);
+
+        if (source instanceof UIInput) {
+            return null;
+        }
+
+        return source instanceof ActionSource actionSource && actionSource.isImmediate() ? emptySet() : getExecutedClientIds(context);
+    }
+
+    private static Collection<String> getExecutedClientIds(FacesContext context) {
+        var partialViewContext = context.getPartialViewContext();
+
+        if (!partialViewContext.isExecuteAll()) {
+            return partialViewContext.getExecuteIds();
+        }
+
+        var form = getCurrentForm(context);
+        return form != null ? Set.of(form.getClientId(context)) : emptySet();
     }
 
 }

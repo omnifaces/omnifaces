@@ -1,0 +1,75 @@
+<!--
+
+    Copyright OmniFaces
+
+    Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+    the License. You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+    an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
+    specific language governing permissions and limitations under the License.
+
+-->
+<!DOCTYPE html>
+<html lang="en"
+    xmlns:f="jakarta.faces.core"
+    xmlns:h="jakarta.faces.html"
+    xmlns:o="omnifaces"
+>
+    <h:head />
+
+    <h:body>
+        <h:form id="form">
+            <h:outputLabel id="inputLabel" for="input" value="input" />
+            <h:inputText id="input" value="#{highlightITBean.input}" required="true" />
+            <h:outputLabel id="ajaxInputLabel" for="ajaxInput" value="ajaxInput" />
+            <h:inputText id="ajaxInput" value="#{highlightITBean.ajaxInput}">
+                <f:ajax render="@this" />
+            </h:inputText>
+            <h:outputLabel id="textareaLabel" for="textarea" value="textarea" />
+            <h:inputTextarea id="textarea" value="#{highlightITBean.textarea}">
+                <f:ajax render="@this" />
+            </h:inputTextarea>
+            <h:outputLabel id="menuLabel" for="menu" value="menu" />
+            <h:selectOneMenu id="menu" value="#{highlightITBean.menu}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+                <f:ajax render="@this" />
+            </h:selectOneMenu>
+            <h:outputLabel id="checkboxLabel" for="checkbox" value="checkbox" />
+            <h:selectBooleanCheckbox id="checkbox" value="#{highlightITBean.checkbox}">
+                <f:ajax render="@this" />
+            </h:selectBooleanCheckbox>
+            <h:outputLabel id="radioLabel" for="radio" value="radio" />
+            <h:selectOneRadio id="radio" value="#{highlightITBean.radio}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+                <f:ajax render="@this" />
+            </h:selectOneRadio>
+            <h:outputLabel id="checkboxesLabel" for="checkboxes" value="checkboxes" />
+            <h:selectManyCheckbox id="checkboxes" value="#{highlightITBean.checkboxes}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+                <f:ajax render="@this" />
+            </h:selectManyCheckbox>
+            <h:commandButton id="submit" value="submit" action="#{highlightITBean.submit}">
+                <f:ajax execute="@form" />
+            </h:commandButton>
+            <h:commandButton id="submitInput" value="submitInput" action="#{highlightITBean.submit}">
+                <f:ajax execute="input" />
+            </h:commandButton>
+            <h:commandButton id="submitAll" value="submitAll" action="#{highlightITBean.submit}">
+                <f:ajax execute="@all" />
+            </h:commandButton>
+            <h:commandButton id="immediate" value="immediate" action="#{highlightITBean.submit}" immediate="true">
+                <f:ajax execute="@form" />
+            </h:commandButton>
+            <h:commandButton id="load" value="load" action="#{highlightITBean.load}" immediate="true">
+                <f:ajax render="ajaxInput" />
+            </h:commandButton>
+        </h:form>
+        <o:highlight errorClass="invalid" changedClass="changed" focus="false" />
+    </h:body>
+</html>

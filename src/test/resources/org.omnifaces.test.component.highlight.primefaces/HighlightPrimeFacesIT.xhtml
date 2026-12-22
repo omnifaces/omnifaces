@@ -1,0 +1,68 @@
+<!--
+
+    Copyright OmniFaces
+
+    Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+    the License. You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+    an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
+    specific language governing permissions and limitations under the License.
+
+-->
+<!DOCTYPE html>
+<html lang="en"
+    xmlns:f="jakarta.faces.core"
+    xmlns:h="jakarta.faces.html"
+    xmlns:o="omnifaces"
+    xmlns:p="primefaces"
+>
+    <h:head />
+
+    <h:body>
+        <h1 id="title">HighlightPrimeFacesIT</h1>
+        <h:form id="form">
+            <p:outputLabel id="autoCompleteLabel" for="autoComplete" value="autoComplete" />
+            <p:autoComplete id="autoComplete" value="#{highlightPrimeFacesITBean.autoComplete}" multiple="true" completeMethod="#{highlightPrimeFacesITBean.complete}" />
+            <p:outputLabel id="chipsLabel" for="chips" value="chips" />
+            <p:chips id="chips" value="#{highlightPrimeFacesITBean.chips}" />
+            <p:outputLabel id="knobLabel" for="knob" value="knob" />
+            <p:knob id="knob" value="#{highlightPrimeFacesITBean.knob}" />
+            <p:outputLabel id="manyLabel" for="many" value="many" />
+            <p:selectManyCheckbox id="many" value="#{highlightPrimeFacesITBean.many}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+            </p:selectManyCheckbox>
+            <p:outputLabel id="menuLabel" for="menu" value="menu" />
+            <p:selectOneMenu id="menu" value="#{highlightPrimeFacesITBean.menu}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+            </p:selectOneMenu>
+            <p:outputLabel id="numberLabel" for="number" value="number" />
+            <p:inputNumber id="number" value="#{highlightPrimeFacesITBean.number}" />
+            <p:outputLabel id="radioLabel" for="radio" value="radio" />
+            <p:selectOneRadio id="radio" value="#{highlightPrimeFacesITBean.radio}">
+                <f:selectItem itemValue="one" itemLabel="one" />
+                <f:selectItem itemValue="two" itemLabel="two" />
+            </p:selectOneRadio>
+            <p:outputLabel id="ratingLabel" for="rating" value="rating" />
+            <p:rating id="rating" value="#{highlightPrimeFacesITBean.rating}" />
+            <p:outputLabel id="signatureLabel" for="signature" value="signature" />
+            <p:signature id="signature" value="#{highlightPrimeFacesITBean.signature}" style="width: 200px; height: 100px" />
+            <p:outputLabel id="editorLabel" for="editor" value="editor" />
+            <p:textEditor id="editor" value="#{highlightPrimeFacesITBean.editor}" secure="false" />
+            <p:dataTable id="table" value="#{highlightPrimeFacesITBean.rows}" var="row" filterEvent="enter">
+                <p:column id="column" headerText="row" filterBy="#{row}">#{row}</p:column>
+            </p:dataTable>
+            <h:commandButton id="submit" value="submit" action="#{highlightPrimeFacesITBean.submit}">
+                <f:ajax execute="@form" />
+            </h:commandButton>
+            <h:commandButton id="immediate" value="immediate" action="#{highlightPrimeFacesITBean.submit}" immediate="true">
+                <f:ajax />
+            </h:commandButton>
+        </h:form>
+        <o:highlight changedClass="changed" />
+    </h:body>
+</html>
