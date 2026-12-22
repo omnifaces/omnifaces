@@ -414,6 +414,7 @@ public final class ComponentsLocal {
         var viewHandler = context.getApplication().getViewHandler();
         var view = viewHandler.createView(context, normalizedViewId);
         var temporaryContext = new TemporaryViewFacesContext(context, view);
+        var processedResourceDependencies = Hacks.removeProcessedResourceDependencies(context);
 
         try {
             setContext(temporaryContext);
@@ -421,6 +422,7 @@ public final class ComponentsLocal {
         }
         finally {
             setContext(context);
+            Hacks.restoreProcessedResourceDependencies(context, processedResourceDependencies);
         }
 
         return view;

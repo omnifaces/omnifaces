@@ -30,7 +30,10 @@
             <p:commandButton id="primeFacesCommandButtonAction" value="primeFacesCommandButtonAction" action="#{componentsITBean.submit}" update=":expressions" />
             <p:commandButton id="primeFacesCommandButtonActionListener" value="primeFacesCommandButtonActionListener" actionListener="#{componentsITBean.submit()}" update=":expressions" />
             <h:commandButton id="addScriptResource" value="addScriptResource" action="#{componentsITBean.addScriptResource}"><f:ajax /></h:commandButton>
+            <h:commandButton id="buildView" value="buildView" action="#{componentsITBean.buildView}"><f:ajax render=":buildViewResources :currentViewResources" /></h:commandButton>
         </h:form>
         <h:outputText id="expressions" value="#{componentsITBean.expressions}" />
+        <h:outputText id="buildViewResources" value="#{componentsITBean.buildViewResources}" />
+        <h:outputText id="currentViewResources" value="#{componentsITBean.currentViewResources}" />
     </h:body>
 </html>

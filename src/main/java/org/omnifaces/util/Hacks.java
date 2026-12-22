@@ -40,6 +40,7 @@ import static org.omnifaces.util.Utils.unmodifiableSet;
 import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -98,6 +99,11 @@ public final class Hacks {
         "org.apache.myfaces.RESOURCE_MAX_TIME_EXPIRES" // MyFaces.
     );
     private static final String MYFACES_RESOURCE_DEPENDENCY_UNIQUE_ID = "oam.view.resourceDependencyUniqueId";
+
+    private static final Set<String> MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS = unmodifiableSet(
+        "com.sun.faces.PROCESSED_RESOURCE_DEPENDENCIES", // Mojarra 4.x and older.
+        "org.glassfish.mojarra.PROCESSED_RESOURCE_DEPENDENCIES" // Mojarra 5.x and newer.
+    );
 
     private static final Set<String> MOJARRA_SERIALIZED_VIEWS = unmodifiableSet(
         "com.sun.faces.renderkit.ServerSideStateHelper.LogicalViewMap", // Mojarra 4.x and older.
@@ -268,6 +274,46 @@ public final class Hacks {
             if (isMyFacesUsed()) {
                 view.getAttributes().put(MYFACES_RESOURCE_DEPENDENCY_UNIQUE_ID, FALSE);
             }
+        }
+    }
+
+    /**
+     * Remove the resource dependencies which Mojarra has processed so far during the current request, so that the next view being built gets all resource
+     * dependencies of its components. Mojarra remembers them per request and only forgets them when the view root is replaced via
+     * {@link FacesContext#setViewRoot(UIViewRoot)}. MyFaces remembers them per view and is therefore not affected by this.
+     *
+     * @param context The involved faces context.
+     * @return The removed processed resource dependencies. They need to be passed to {@link #restoreProcessedResourceDependencies(FacesContext, Object)} once
+     * the view is built.
+     * @since 3.14.31
+     */
+    public static Object removeProcessedResourceDependencies(FacesContext context) {
+        var processedResourceDependencies = new HashMap<String, Object>();
+
+        for (var key : MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS) {
+            var value = context.getAttributes().remove(key);
+
+            if (value != null) {
+                processedResourceDependencies.put(key, value);
+            }
+        }
+
+        return processedResourceDependencies;
+    }
+
+    /**
+     * Restore the processed resource dependencies as previously removed by {@link #removeProcessedResourceDependencies(FacesContext)}, discarding the ones
+     * processed in the meanwhile.
+     *
+     * @param context The involved faces context.
+     * @param processedResourceDependencies The previously removed processed resource dependencies, may be <code>null</code>.
+     * @since 3.14.31
+     */
+    public static void restoreProcessedResourceDependencies(FacesContext context, Object processedResourceDependencies) {
+        context.getAttributes().keySet().removeAll(MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES_KEYS);
+
+        if (processedResourceDependencies instanceof Map<?, ?> removed) {
+            context.getAttributes().putAll(removed);
         }
     }
 
