@@ -16,7 +16,8 @@ import java.util.Collection;
 import java.util.TreeSet;
 
 /**
- * A concrete implementation of {@link TreeModel} which holds the tree children in a {@link TreeSet}.
+ * A concrete implementation of {@link TreeModel} which holds the tree children in a {@link TreeSet}. It does not accept duplicates: adding a child whose data
+ * compares as equal to the data of an existing child returns the existing child.
  *
  * @author Bauke Scholtz
  * @param <T> The type of the wrapped data of the tree node.
@@ -54,11 +55,11 @@ public class SortedTreeModel<T> extends AbstractTreeModel<T> implements Comparab
     @Override
     @SuppressWarnings("unchecked")
     public int compareTo(T object) {
-        if (getData() == null) {
-            return -1;
-        }
-
         SortedTreeModel<T> other = (SortedTreeModel<T>) object;
+
+        if (getData() == null) {
+            return other != null && other.getData() == null ? 0 : -1;
+        }
 
         if (other == null || other.getData() == null) {
             return 1;
