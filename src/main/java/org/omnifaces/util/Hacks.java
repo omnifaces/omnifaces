@@ -103,6 +103,8 @@ public final class Hacks {
     };
     private static final String MYFACES_RESOURCE_DEPENDENCY_UNIQUE_ID = "oam.view.resourceDependencyUniqueId";
 
+    private static final String MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES = "com.sun.faces.PROCESSED_RESOURCE_DEPENDENCIES";
+
     private static final String MOJARRA_SERIALIZED_VIEWS = "com.sun.faces.renderkit.ServerSideStateHelper.LogicalViewMap";
     private static final String MOJARRA_SERIALIZED_VIEW_KEY = "com.sun.faces.logicalViewMap";
     private static final String MOJARRA_ACTIVE_VIEW_MAPS = "com.sun.faces.application.view.activeViewMaps";
@@ -253,6 +255,36 @@ public final class Hacks {
             if (isMyFacesUsed()) {
                 view.getAttributes().put(MYFACES_RESOURCE_DEPENDENCY_UNIQUE_ID, FALSE);
             }
+        }
+    }
+
+    /**
+     * Remove the resource dependencies which Mojarra has processed so far during the current request, so that the next
+     * view being built gets all resource dependencies of its components. Mojarra remembers them per request and only
+     * forgets them when the view root is replaced via {@link FacesContext#setViewRoot(UIViewRoot)}. MyFaces remembers
+     * them per view and is therefore not affected by this.
+     * @param context The involved faces context.
+     * @return The removed processed resource dependencies, or <code>null</code> if there are none. They need to be passed
+     * to {@link #restoreProcessedResourceDependencies(FacesContext, Object)} once the view is built.
+     * @since 3.14.31
+     */
+    public static Object removeProcessedResourceDependencies(FacesContext context) {
+        return context.getAttributes().remove(MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES);
+    }
+
+    /**
+     * Restore the processed resource dependencies as previously removed by
+     * {@link #removeProcessedResourceDependencies(FacesContext)}, discarding the ones processed in the meanwhile.
+     * @param context The involved faces context.
+     * @param processedResourceDependencies The previously removed processed resource dependencies, may be <code>null</code>.
+     * @since 3.14.31
+     */
+    public static void restoreProcessedResourceDependencies(FacesContext context, Object processedResourceDependencies) {
+        if (processedResourceDependencies != null) {
+            context.getAttributes().put(MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES, processedResourceDependencies);
+        }
+        else {
+            context.getAttributes().remove(MOJARRA_PROCESSED_RESOURCE_DEPENDENCIES);
         }
     }
 

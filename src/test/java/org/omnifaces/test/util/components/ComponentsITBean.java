@@ -12,18 +12,25 @@
  */
 package org.omnifaces.test.util.components;
 
+import static java.util.stream.Collectors.toList;
+
+import java.io.IOException;
 import java.util.List;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.faces.component.UIViewRoot;
 import jakarta.inject.Named;
 
 import org.omnifaces.util.Components;
+import org.omnifaces.util.Faces;
 
 @Named
 @RequestScoped
 public class ComponentsITBean {
 
     private List<String> expressions;
+    private List<Object> buildViewResources;
+    private List<Object> currentViewResources;
 
     public void submit() {
         expressions = Components.getActionExpressionsAndListeners(Components.getCurrentActionSource());
@@ -33,7 +40,28 @@ public class ComponentsITBean {
         Components.addScriptResource("omnifaces", "omnifaces.js");
     }
 
+    public void buildView() throws IOException {
+        buildViewResources = getResourceNames(Components.buildView("/ComponentsITBuildView.xhtml"));
+        Faces.getApplication().createComponent("org.primefaces.component.InputMask");
+        currentViewResources = getResourceNames(Faces.getViewRoot());
+    }
+
     public List<String> getExpressions() {
         return expressions;
     }
+
+    public List<Object> getBuildViewResources() {
+        return buildViewResources;
+    }
+
+    public List<Object> getCurrentViewResources() {
+        return currentViewResources;
+    }
+
+    private static List<Object> getResourceNames(UIViewRoot view) {
+        return view.getComponentResources(Faces.getContext()).stream()
+            .map(resource -> resource.getAttributes().get("name"))
+            .collect(toList());
+    }
+
 }

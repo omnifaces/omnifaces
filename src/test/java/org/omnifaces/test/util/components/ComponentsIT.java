@@ -43,8 +43,20 @@ public class ComponentsIT extends OmniFacesIT {
     @FindBy(id="form:addScriptResource")
     private WebElement addScriptResource;
 
+    @FindBy(id="form:buildView")
+    private WebElement buildView;
+
+    @FindBy(id="form:submit")
+    private WebElement submit;
+
     @FindBy(id="expressions")
     private WebElement expressions;
+
+    @FindBy(id="buildViewResources")
+    private WebElement buildViewResources;
+
+    @FindBy(id="currentViewResources")
+    private WebElement currentViewResources;
 
     @Deployment(testable=false)
     public static WebArchive createDeployment() {
@@ -101,6 +113,49 @@ public class ComponentsIT extends OmniFacesIT {
         responseBody = getResponseBody();
         assertTrue(responseBody.contains("<partial-response"));
         assertFalse(responseBody.contains("<eval"));
+    }
+
+    /**
+     * A view built during a postback must get the resource dependencies of its components, also when the current view has
+     * the same ones.
+     */
+    @Test
+    void testBuildViewResourceDependencies() {
+        guardAjax(buildView::click);
+        assertPrimeFacesResources(buildViewResources.getText());
+    }
+
+    /**
+     * A component created for the current view after building another view must get its resource dependencies, also when
+     * the other view has the same ones.
+     */
+    @Test
+    void testCurrentViewResourceDependenciesAfterBuildView() {
+        guardAjax(buildView::click);
+        assertResource(buildViewResources.getText(), "inputmask.js");
+        assertResource(currentViewResources.getText(), "inputmask.js");
+    }
+
+    /**
+     * A view rebuilt by <code>&lt;o:enableRestorableView&gt;</code> must have the same resource dependencies as the
+     * expired one.
+     */
+    @Test
+    void testRestorableViewResourceDependencies() {
+        open("ComponentsITRestorableView.xhtml");
+        assertPrimeFacesResources(browser.getPageSource());
+        browser.manage().deleteAllCookies();
+        guardHttp(submit::click);
+        assertPrimeFacesResources(browser.getPageSource());
+    }
+
+    private static void assertPrimeFacesResources(String resources) {
+        assertResource(resources, "components.css");
+        assertResource(resources, "core.js");
+    }
+
+    private static void assertResource(String resources, String name) {
+        assertTrue(resources.contains(name), name + " is present in " + resources);
     }
 
 }
