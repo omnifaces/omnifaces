@@ -12,5 +12,7 @@ rebel.xml
 *.iml
 /.idea
 node_modules/
+package-lock.json
+!/package-lock.json
 npm-debug.log
 phantomjsdriver.log

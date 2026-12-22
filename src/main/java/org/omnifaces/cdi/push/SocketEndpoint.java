@@ -58,12 +58,15 @@ public class SocketEndpoint extends Endpoint {
 
     /**
      * Add given web socket session to the {@link SocketSessionManager}. If web socket session is not accepted (i.e. the
-     * channel identifier is unknown), then immediately close with reason VIOLATED_POLICY (close code 1008).
+     * channel identifier is unknown), then immediately close with reason VIOLATED_POLICY (close code 1008). The context
+     * class loader is remembered for {@link #onClose(Session, CloseReason)}, which may be invoked without one.
      * @param session The opened web socket session.
      * @param config The endpoint configuration.
      */
     @Override
     public void onOpen(Session session, EndpointConfig config) {
+        session.getUserProperties().put(ClassLoader.class.getName(), Thread.currentThread().getContextClassLoader());
+
         if (SocketSessionManager.getInstance().add(session)) { // @Inject in Endpoint doesn't work in Tomcat+Weld/OWB.
             session.setMaxIdleTimeout(getIdleTimeout(config));
         }
@@ -78,7 +81,7 @@ public class SocketEndpoint extends Endpoint {
     }
 
     /**
-     * Delegate exception to onClose.
+     * Delegate exception to onClose. If the web socket session is already closed, then log it as FINE.
      * @param session The errored web socket session.
      * @param throwable The cause.
      */
@@ -87,18 +90,33 @@ public class SocketEndpoint extends Endpoint {
         if (session.isOpen()) {
             session.getUserProperties().put(Throwable.class.getName(), throwable);
         }
+        else {
+            logger.log(FINE, ERROR_EXCEPTION, throwable);
+        }
     }
 
     /**
      * Remove given web socket session from the {@link SocketSessionManager}. If there is any exception from onError which was
      * not caused by {@link CloseCodes#GOING_AWAY} (i.e. "connection reset by peer"), then log it as {@link Level#SEVERE},
      * else as {@link Level#FINE}. Before OmniFaces 4.6, the {@link CloseCodes#GOING_AWAY} was not logged at all.
+     * The container may invoke this from a thread without the context of the web application. The context class loader of
+     * {@link #onOpen(Session, EndpointConfig)} is therefore active during the removal. This makes CDI available to observers
+     * of the closed event.
      * @param session The closed web socket session.
      * @param reason The close reason.
      */
     @Override
     public void onClose(Session session, CloseReason reason) {
-        SocketSessionManager.getInstance().remove(session, reason); // @Inject in Endpoint doesn't work in Tomcat+Weld/OWB and CDI.current() during WS close doesn't work in WildFly.
+        Thread currentThread = Thread.currentThread();
+        ClassLoader originalClassLoader = currentThread.getContextClassLoader();
+        currentThread.setContextClassLoader((ClassLoader) session.getUserProperties().get(ClassLoader.class.getName()));
+
+        try {
+            SocketSessionManager.getInstance().remove(session, reason); // @Inject in Endpoint doesn't work in Tomcat+Weld/OWB.
+        }
+        finally {
+            currentThread.setContextClassLoader(originalClassLoader);
+        }
 
         var throwable = (Throwable) session.getUserProperties().remove(Throwable.class.getName());
 
