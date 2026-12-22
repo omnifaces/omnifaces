@@ -47,9 +47,9 @@ public final class Strings {
     private static final Pattern PATTERN_NON_ALPHANUMERIC_CHARS = Pattern.compile("[^\\p{Alnum}]+");
     private static final Pattern PATTERN_XML_TAGS = Pattern.compile("\\<[^\\>]*+\\>");
     private static final Pattern PATTERN_MULTIPLE_SPACES = Pattern.compile("\\s\\s+");
-    private static final Pattern PATTERN_UPPERCASED_COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
+    private static final Pattern PATTERN_COUNTRY_CODE = Pattern.compile("[A-Za-z]{2}");
     private static final int UNICODE_REGIONAL_INDICATOR_A = 0x1F1E6;
-    private static final String ERROR_INVALID_COUNTRY_CODE = "Country code '%s' must be a 2-letter string.";
+    private static final String ERROR_INVALID_COUNTRY_CODE = "Country code '%s' must consist of 2 letters A-Z.";
 
     // Constructors ---------------------------------------------------------------------------------------------------
 
@@ -342,7 +342,7 @@ public final class Strings {
      *
      * @param countryCode The two-letter ISO country code (e.g., "US", "NL", "BR"). Case-insensitive.
      * @return The Unicode flag emoji, or {@code null} if input is empty.
-     * @throws IllegalArgumentException If the code is not a valid ISO 3166-1 alpha-2 code.
+     * @throws IllegalArgumentException If the code does not consist of exactly two letters A to Z.
      * @since 5.1
      */
     public static String flagEmoji(String countryCode) {
@@ -350,15 +350,13 @@ public final class Strings {
             return null;
         }
 
-        var upperCasedCountryCode = countryCode.toUpperCase(ENGLISH);
-
-        if (countryCode.length() != 2 || !PATTERN_UPPERCASED_COUNTRY_CODE.matcher(upperCasedCountryCode).matches()) {
+        if (!PATTERN_COUNTRY_CODE.matcher(countryCode).matches()) {
             throw new IllegalArgumentException(ERROR_INVALID_COUNTRY_CODE.formatted(countryCode));
         }
 
         var flagEmoji = new StringBuilder();
 
-        for (char c : upperCasedCountryCode.toCharArray()) {
+        for (char c : countryCode.toUpperCase(ENGLISH).toCharArray()) {
             flagEmoji.appendCodePoint(UNICODE_REGIONAL_INDICATOR_A + (c - 'A'));
         }
 

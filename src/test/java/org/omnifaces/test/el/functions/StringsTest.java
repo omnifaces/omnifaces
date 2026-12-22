@@ -67,11 +67,11 @@ class StringsTest {
     }
 
     /**
-     * Letters that are not two characters, or that do not uppercase to exactly two letters in the range A to Z. The uppercase form of "\u00DF" is "SS" and the
-     * one of "\u00DFa" is "SSA".
+     * Only the letters A to Z are accepted, in either case. The uppercase form of a non-ASCII letter can consist of ASCII letters: "\u00DF" becomes "SS",
+     * "\u0131" becomes "I" and "\u017F" becomes "S".
      */
     @ParameterizedTest
-    @ValueSource(strings = { "\u00C4\u00D6", "\u0391\u0392", "\u00DFa", "\u00DF" })
+    @ValueSource(strings = { "\u00C4\u00D6", "\u0391\u0392", "\u00DFa", "\u00DF", "\u0131t", "\u017Fe" })
     void testFlagEmoji_NonAsciiLetters_ShouldThrowException(String nonAsciiCode) {
         assertThrows(
             IllegalArgumentException.class, () -> Strings.flagEmoji(nonAsciiCode),
