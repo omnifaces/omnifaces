@@ -67,6 +67,19 @@ class StringsTest {
     }
 
     /**
+     * Only the letters A to Z are accepted, in either case. The uppercase form of a non-ASCII letter can consist of ASCII letters: "\u00DF" becomes "SS",
+     * "\u0131" becomes "I" and "\u017F" becomes "S".
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "\u00C4\u00D6", "\u0391\u0392", "\u00DFa", "\u00DF", "\u0131t", "\u017Fe" })
+    void testFlagEmoji_NonAsciiLetters_ShouldThrowException(String nonAsciiCode) {
+        assertThrows(
+            IllegalArgumentException.class, () -> Strings.flagEmoji(nonAsciiCode),
+            "Letters outside A-Z should throw IllegalArgumentException"
+        );
+    }
+
+    /**
      * This test ensures that the 'Turkish I' problem doesn't break the emoji math. In Turkish locale, "i".toUpperCase() is "İ" (U+0130), not "I".
      */
     @Test
