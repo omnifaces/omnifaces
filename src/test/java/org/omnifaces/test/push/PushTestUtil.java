@@ -35,6 +35,12 @@ public final class PushTestUtil {
         throw new AssertionError();
     }
 
+    public static HttpURLConnection openPage(URL baseURL, String page) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(baseURL + page).openConnection();
+        connection.setRequestProperty("Accept-Encoding", "identity");
+        return connection;
+    }
+
     public static String getResponseBody(HttpURLConnection connection) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[10240];
