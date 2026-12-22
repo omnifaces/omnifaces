@@ -115,7 +115,7 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
     @Override
     public TreeModel<T> remove() {
         if (!isRoot()) {
-            executeAtomically(lock, () -> {
+            executeAtomically(parent.lock, () -> {
                 parent.children.remove(this);
 
                 // Fix the indexes of the children (that's why it needs to be synchronized).
@@ -244,8 +244,8 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
     }
 
     /**
-     * Returns the position of this node among the children of its parent. A collection other than a list does not necessarily add a child as last one, so
-     * the indexes are only reliable once {@link #getCachedChildren()} is invoked.
+     * Returns the position of this node among the children of its parent. A collection other than a list does not necessarily add a child as last one, so the
+     * indexes are only reliable once {@link #getCachedChildren()} is invoked.
      */
     private int getPosition() {
         if (!isRoot()) {

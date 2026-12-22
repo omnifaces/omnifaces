@@ -12,6 +12,8 @@
  */
 package org.omnifaces.test.model.tree;
 
+import static java.util.stream.Collectors.toList;
+import static java.util.stream.IntStream.range;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -19,12 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.omnifaces.test.Concurrency.DEFAULT_ITERATIONS;
+import static org.omnifaces.test.Concurrency.testThreadSafety;
 
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.omnifaces.model.tree.AbstractTreeModel;
@@ -199,6 +202,18 @@ class TreeModelTest {
         assertEquals("[A]", tree.getChildren().toString());
     }
 
+    @Test
+    void testRemoveSiblingsConcurrently() {
+        TreeModel<Integer> tree = new ListTreeModel<>();
+        List<TreeModel<Integer>> removedChildren = range(0, DEFAULT_ITERATIONS).mapToObj(tree::addChild).collect(toList());
+        List<TreeModel<Integer>> remainingChildren = range(0, DEFAULT_ITERATIONS).mapToObj(tree::addChild).collect(toList());
+
+        testThreadSafety(i -> removedChildren.get(i).remove());
+
+        assertEquals(remainingChildren, tree.getChildren());
+        range(0, DEFAULT_ITERATIONS).forEach(i -> assertEquals(String.valueOf(i), remainingChildren.get(i).getIndex()));
+    }
+
     public static class LinkedHashSetTreeModel extends AbstractTreeModel<String> {
 
         private static final long serialVersionUID = 1L;
@@ -207,6 +222,7 @@ class TreeModelTest {
         protected Collection<TreeModel<String>> createChildren() {
             return new LinkedHashSet<>();
         }
+
     }
 
     public static class LastChildOmittingTreeModel extends ListTreeModel<String> {
@@ -215,8 +231,9 @@ class TreeModelTest {
 
         @Override
         public List<TreeModel<String>> getChildren() {
-            return super.getChildren().stream().filter(child -> !child.isLast()).collect(Collectors.toList());
+            return super.getChildren().stream().filter(child -> !child.isLast()).collect(toList());
         }
+
     }
 
 }

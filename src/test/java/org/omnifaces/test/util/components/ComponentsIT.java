@@ -133,8 +133,7 @@ public class ComponentsIT extends OmniFacesIT {
     }
 
     /**
-     * A view built during a postback must get the resource dependencies of its components, also when the current view has
-     * the same ones.
+     * A view built during a postback must get the resource dependencies of its components, also when the current view has the same ones.
      */
     @Test
     void testBuildViewResourceDependencies() {
@@ -143,8 +142,7 @@ public class ComponentsIT extends OmniFacesIT {
     }
 
     /**
-     * A component created for the current view after building another view must get its resource dependencies, also when
-     * the other view has the same ones.
+     * A component created for the current view after building another view must get its resource dependencies, also when the other view has the same ones.
      */
     @Test
     void testCurrentViewResourceDependenciesAfterBuildView() {
@@ -154,8 +152,7 @@ public class ComponentsIT extends OmniFacesIT {
     }
 
     /**
-     * A view rebuilt by <code>&lt;o:enableRestorableView&gt;</code> must have the same resource dependencies as the
-     * expired one.
+     * A view rebuilt by <code>&lt;o:enableRestorableView&gt;</code> must have the same resource dependencies as the expired one.
      */
     @Test
     void testRestorableViewResourceDependencies() {
