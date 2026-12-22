@@ -113,7 +113,7 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
     @Override
     public TreeModel<T> remove() {
         if (!isRoot()) {
-            executeAtomically(lock, () -> {
+            executeAtomically(parent.lock, () -> {
                 parent.children.remove(this);
 
                 // Fix the indexes of the children (that's why it needs to be synchronized).
