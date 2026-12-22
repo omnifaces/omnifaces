@@ -38,7 +38,8 @@ public interface TreeModel<T> extends Iterable<TreeModel<T>>, Serializable {
 	 * Creates and adds a child tree node with the given wrapped data to the current tree node. It returns the newly
 	 * created and added child tree node to ease further building.
 	 * @param data The wrapped data of the child tree node to be created and added.
-	 * @return The newly created and added child tree node of the current tree node.
+	 * @return The newly created and added child tree node of the current tree node, or the existing child tree node when
+	 * the tree model implementation does not accept duplicates and already has an equal one.
 	 * @throws IllegalArgumentException When the given wrapped data is not acceptable by the tree model implementation.
 	 * @throws UnsupportedOperationException When the child tree node cannot be instantiated using default constructor.
 	 */
@@ -48,7 +49,9 @@ public interface TreeModel<T> extends Iterable<TreeModel<T>>, Serializable {
 	 * Adds the given child tree node to the current tree node. It returns the added child tree node to ease further
 	 * building.
 	 * @param child The child tree node to be added.
-	 * @return The same child treenode.
+	 * @return The same child tree node, or the existing child tree node when the tree model implementation does not accept
+	 * duplicates and already has an equal one. The given child tree node is then left unchanged and its children are not
+	 * added.
 	 * @throws IllegalArgumentException When the given child is not an instance of the same class as the parent.
 	 * @since 1.1
 	 */

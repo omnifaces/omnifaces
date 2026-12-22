@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.SortedSet;
 
 /**
  * A base implementation of {@link TreeModel}. Implementors basically only need to implement {@link #createChildren()}
@@ -83,15 +84,32 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 			children = createChildren();
 		}
 
-		((AbstractTreeModel<T>) child).parent = this;
-		((AbstractTreeModel<T>) child).index = children.size();
-		children.add(child);
+		AbstractTreeModel<T> node = (AbstractTreeModel<T>) child;
+		AbstractTreeModel<T> previousParent = node.parent;
+		int previousIndex = node.index;
+		node.parent = this;
+		node.index = children.size();
 
-		if (!(children instanceof List)) {
-			fixChildIndexes(); // Only a list adds the child as last one, a sorted set for example does not.
+		if (!children.add(node)) {
+			TreeModel<T> existingChild = findEqualChild(node);
+			node.parent = previousParent;
+			node.index = previousIndex;
+			return existingChild;
 		}
 
-		return child;
+		unmodifiableChildren = Collections.emptyList();
+		return node;
+	}
+
+	/**
+	 * Returns the child because of which the children do not accept the given node, or the node itself if there is none.
+	 */
+	private TreeModel<T> findEqualChild(TreeModel<T> node) {
+		if (children instanceof SortedSet) {
+			return ((SortedSet<TreeModel<T>>) children).tailSet(node).first();
+		}
+
+		return children.stream().filter(node::equals).findFirst().orElse(node);
 	}
 
 	@Override
@@ -102,6 +120,7 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 				// Fix the indexes of the children (that's why it needs to be synchronized).
 				parent.fixChildIndexes();
+				parent.unmodifiableChildren = Collections.emptyList();
 			}
 		}
 
@@ -133,7 +152,7 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 	@Override
 	public TreeModel<T> getNextSibling() {
-		return getNextSibling(parent, index + 1);
+		return getNextSibling(parent, getPosition() + 1);
 	}
 
 	/**
@@ -154,7 +173,7 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 	@Override
 	public TreeModel<T> getPreviousSibling() {
-		return getPreviousSibling(parent, index - 1);
+		return getPreviousSibling(parent, getPosition() - 1);
 	}
 
 	/**
@@ -180,12 +199,30 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 	@Override
 	public List<TreeModel<T>> getChildren() {
-		if (unmodifiableChildren.size() != getChildCount()) {
-			unmodifiableChildren = Collections.unmodifiableList((children instanceof List)
-				? (List<TreeModel<T>>) children : new ArrayList<>(children));
+		return getCachedChildren();
+	}
+
+	/**
+	 * Returns the unmodifiable children, whose indexes match their positions. They are cached until a child is added or
+	 * removed.
+	 */
+	private List<TreeModel<T>> getCachedChildren() {
+		List<TreeModel<T>> currentChildren = unmodifiableChildren;
+
+		if (currentChildren.size() != getChildCount()) {
+			if (children instanceof List) {
+				currentChildren = Collections.unmodifiableList((List<TreeModel<T>>) children);
+			}
+			else {
+				// Copy first: a copy outdated by a concurrent remove() differs in size and is rebuilt on next call.
+				currentChildren = Collections.unmodifiableList(new ArrayList<>(children));
+				fixChildIndexes();
+			}
+
+			unmodifiableChildren = currentChildren;
 		}
 
-		return unmodifiableChildren;
+		return currentChildren;
 	}
 
 	@Override
@@ -200,11 +237,23 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 	@Override
 	public String getIndex() {
-		return isRoot() ? null : parent.getParentIndex() + index;
+		return isRoot() ? null : parent.getParentIndex() + getPosition();
 	}
 
 	private String getParentIndex() {
 		return isRoot() ? "" : getIndex() + "_";
+	}
+
+	/**
+	 * Returns the position of this node among the children of its parent. A collection other than a list does not
+	 * necessarily add a child as last one, so the indexes are only reliable once {@link #getCachedChildren()} is invoked.
+	 */
+	private int getPosition() {
+		if (!isRoot()) {
+			parent.getCachedChildren();
+		}
+
+		return index;
 	}
 
 	// Checkers -------------------------------------------------------------------------------------------------------
@@ -221,12 +270,12 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 
 	@Override
 	public boolean isFirst() {
-		return !isRoot() && index == 0;
+		return !isRoot() && getPosition() == 0;
 	}
 
 	@Override
 	public boolean isLast() {
-		return !isRoot() && index + 1 == parent.getChildCount();
+		return !isRoot() && getPosition() + 1 == parent.getChildCount();
 	}
 
 	// Object overrides -----------------------------------------------------------------------------------------------
