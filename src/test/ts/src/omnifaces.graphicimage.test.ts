@@ -15,10 +15,10 @@
  * Tests for the OmniFaces.GraphicImage namespace (lazy image loading).
  *
  * GraphicImage auto-initializes via addOnloadListener(initLazyImages) at module load time.
- * Since the module is loaded once in beforeAll with no lazy images in the DOM, initLazyImages
- * returns early (no images to process). The IntersectionObserver or scroll/resize listeners
- * are never registered. These tests verify the selector logic and image attribute manipulation
- * used by the lazy loading mechanism.
+ * Since the module is loaded once in beforeAll with no lazy images in the DOM,
+ * initLazyImages returns early (no images to process). The IntersectionObserver is never
+ * registered. These tests verify the selector logic and image attribute manipulation used
+ * by the lazy loading mechanism.
  */
 
 import { loadOmniFacesJs } from "../test-setup";

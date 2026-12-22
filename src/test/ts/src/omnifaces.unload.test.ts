@@ -16,8 +16,7 @@
  */
 
 import { loadOmniFacesJs } from "../test-setup";
-import { MAX_VIEW_STATE_HEADER_LENGTH, VIEW_STATE_PARAM } from "../test-constants";
-import { createFacesForm, installMockBeacon, uninstallMockBeacon, getBeaconCalls, installMockXHR, uninstallMockXHR, lastXHR } from "../test-helpers";
+import { createFacesForm, installMockBeacon, uninstallMockBeacon, getBeaconCalls } from "../test-helpers";
 
 beforeAll(() => loadOmniFacesJs());
 
@@ -53,15 +52,6 @@ describe("OmniFaces.Unload.init", () => {
     afterEach(() => {
         form?.remove();
         uninstallMockBeacon();
-    });
-
-    test("does nothing when XMLHttpRequest is not supported", () => {
-        const origXHR = window.XMLHttpRequest;
-        delete (window as unknown as Record<string, unknown>).XMLHttpRequest;
-
-        expect(() => unload().init("viewScope1")).not.toThrow();
-
-        (window as unknown as Record<string, unknown>).XMLHttpRequest = origXHR;
     });
 
     test("does nothing when no Faces form exists", () => {
@@ -222,78 +212,5 @@ describe("OmniFaces.Unload: beacon on unload", () => {
         const text = await readBeacon();
         expect(text).toContain("id=secondId");
         expect(text).not.toContain("id=firstId");
-    });
-});
-
-describe("OmniFaces.Unload: XHR fallback on unload", () => {
-
-    let form: HTMLFormElement | undefined;
-
-    beforeEach(() => {
-        installMockXHR();
-    });
-
-    afterEach(() => {
-        form?.remove();
-        uninstallMockXHR();
-    });
-
-    test("sends synchronous XHR POST when sendBeacon is unavailable", async () => {
-        const origBeacon = navigator.sendBeacon;
-        Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true, writable: true });
-
-        form = createFacesForm("fXhr", "/test/xhr-action");
-        await initUnload("vsXhr");
-
-        window.dispatchEvent(beforeUnloadEvent());
-
-        const xhr = lastXHR();
-        expect(xhr).toBeDefined();
-        expect(xhr.method).toBe("POST");
-        expect(xhr.url).toContain("/test/xhr-action");
-        expect(xhr.async).toBe(false);
-        expect(xhr.requestHeaders["X-Requested-With"]).toBe("XMLHttpRequest");
-        expect(xhr.requestHeaders["Content-Type"]).toBe("application/x-www-form-urlencoded");
-        expect(xhr.body).toContain("omnifaces.event=unload");
-        expect(xhr.body).toContain("id=vsXhr");
-
-        Object.defineProperty(navigator, "sendBeacon", { value: origBeacon, configurable: true, writable: true });
-    });
-
-    test("carries event, view scope ID and view state in request headers of synchronous XHR POST", async () => {
-        const origBeacon = navigator.sendBeacon;
-        Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true, writable: true });
-
-        form = createFacesForm("fXhrHeaders", "/test/xhr-action");
-        const viewState = (form.elements.namedItem(VIEW_STATE_PARAM) as HTMLInputElement).value;
-        await initUnload("vsXhrHeaders");
-
-        window.dispatchEvent(beforeUnloadEvent());
-
-        const xhr = lastXHR();
-        expect(xhr.requestHeaders["OmniFaces-Event"]).toBe("unload");
-        expect(xhr.requestHeaders["OmniFaces-View-Scope"]).toBe("vsXhrHeaders");
-        expect(xhr.requestHeaders["OmniFaces-View-State"]).toBe(viewState);
-
-        Object.defineProperty(navigator, "sendBeacon", { value: origBeacon, configurable: true, writable: true });
-    });
-
-    test("omits request headers of synchronous XHR POST when view state is too long for a request header", async () => {
-        const origBeacon = navigator.sendBeacon;
-        Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true, writable: true });
-
-        form = createFacesForm("fXhrTooLong", "/test/xhr-action");
-        (form.elements.namedItem(VIEW_STATE_PARAM) as HTMLInputElement).value = "x".repeat(MAX_VIEW_STATE_HEADER_LENGTH + 1);
-        await initUnload("vsXhrTooLong");
-
-        window.dispatchEvent(beforeUnloadEvent());
-
-        const xhr = lastXHR();
-        expect(xhr.requestHeaders["Content-Type"]).toBe("application/x-www-form-urlencoded");
-        expect(xhr.requestHeaders["OmniFaces-Event"]).toBeUndefined();
-        expect(xhr.requestHeaders["OmniFaces-View-Scope"]).toBeUndefined();
-        expect(xhr.requestHeaders["OmniFaces-View-State"]).toBeUndefined();
-
-        Object.defineProperty(navigator, "sendBeacon", { value: origBeacon, configurable: true, writable: true });
     });
 });

@@ -148,15 +148,11 @@ export namespace Notification {
 
         eventHandlersRegistered = true;
 
-        window.addEventListener("omnifaces.notificationclick", function(event: CustomEvent) {
-            const options = channels.get(event.detail.data?.channel);
-            Util.resolveFunction(options?.onclick)(event);
-        });
-
-        window.addEventListener("omnifaces.notificationclose", function(event: CustomEvent) {
-            const options = channels.get(event.detail.data?.channel);
-            Util.resolveFunction(options?.onclose)(event);
-        });
+        for (const type of ["click", "close"] as const) {
+            window.addEventListener(`omnifaces.notification${type}`, (event: CustomEvent) => {
+                Util.resolveFunction(channels.get(event.detail.data?.channel)?.[`on${type}`])(event);
+            });
+        }
     }
 
 }

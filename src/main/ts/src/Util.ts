@@ -134,12 +134,11 @@ export namespace Util {
 
     /**
      * Invoke the given callback whenever an observed target intersects the viewport.
-     * Uses {@link IntersectionObserver} when available, with a throttled scroll/resize fallback otherwise.
-     * @param getTargets Function returning the current set of target elements. Called at registration time
-     *   to observe initial targets, and re-queried on each fallback tick to determine when cleanup may occur.
+     * Uses {@link IntersectionObserver}.
+     * @param getTargets Function returning the current set of target elements. Called at registration time.
      * @param onIntersect Callback invoked with each intersecting target.
      * @param options.once When true, stop observing after the first intersection. When false (default),
-     *   each intersecting target is stopped individually and cleanup occurs once getTargets() is empty.
+     *   each intersecting target is stopped individually.
      */
     export function addIntersectionListener<T extends HTMLElement>(
         getTargets: () => ArrayLike<T>,
@@ -148,57 +147,22 @@ export namespace Util {
     ) {
         const once = options?.once === true;
 
-        if (window.IntersectionObserver) { // https://caniuse.com/?search=IntersectionObserver
-            const observer = new IntersectionObserver((entries, self) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        onIntersect(entry.target as T);
+        const observer = new IntersectionObserver((entries, self) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    onIntersect(entry.target as T);
 
-                        if (once) {
-                            self.disconnect();
-                        }
-                        else {
-                            self.unobserve(entry.target);
-                        }
+                    if (once) {
+                        self.disconnect();
                     }
-                });
-            });
-
-            Array.from(getTargets()).forEach(target => observer.observe(target));
-        }
-        else {
-            let throttle: number;
-            const listener = function() {
-                if (throttle) {
-                    clearTimeout(throttle); // Throttle is used because firing of resize and scroll events can get quite intense.
+                    else {
+                        self.unobserve(entry.target);
+                    }
                 }
+            });
+        });
 
-                throttle = setTimeout(function() {
-                    const offsetTopThreshold = window.innerHeight + window.pageYOffset;
-                    const targets = Array.from(getTargets());
-                    let triggered = false;
-
-                    for (const target of targets) {
-                        if (target.offsetTop < offsetTopThreshold) {
-                            onIntersect(target);
-                            triggered = true;
-
-                            if (once) {
-                                break;
-                            }
-                        }
-                    }
-
-                    if ((once && triggered) || getTargets().length === 0) {
-                        removeEventListener(window, "resize orientationChange", listener);
-                        removeEventListener(document, "scroll", listener);
-                    }
-                }, 50);
-            };
-
-            addEventListener(window, "resize orientationChange", listener);
-            addEventListener(document, "scroll", listener);
-        }
+        Array.from(getTargets()).forEach(target => observer.observe(target));
     }
 
     /**
@@ -212,14 +176,8 @@ export namespace Util {
      * @param complete Optional; Function to invoke after deferred script is loaded, regardless of its success/error outcome.
      */
     export function loadScript(url: string, crossorigin: string, integrity: string, begin: Function, success: Function, error: Function, complete: Function) {
-        const beginFunction = resolveFunction(begin);
-        const successFunction = resolveFunction(success);
-        const errorFunction = resolveFunction(error);
-        const completeFunction = resolveFunction(complete);
-
+        [begin, success, error, complete] = [begin, success, error, complete].map(fn => resolveFunction(fn));
         const script = document.createElement("script");
-        const head = document.head ?? document.documentElement;
-
         script.async = true;
         script.src = url;
 
@@ -232,18 +190,18 @@ export namespace Util {
         }
 
         script.onerror = () => {
-            errorFunction();
-            completeFunction();
+            error();
+            complete();
         };
 
         script.onload = () => {
-            successFunction();
-            completeFunction();
+            success();
+            complete();
         };
 
         addOnloadListener(() => {
-            beginFunction();
-            head.appendChild(script);
+            begin();
+            (document.head ?? document.documentElement).appendChild(script);
         });
     }
 

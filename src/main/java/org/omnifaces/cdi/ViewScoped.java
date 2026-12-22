@@ -49,7 +49,7 @@ import org.omnifaces.viewhandler.OmniViewHandler;
  * may be cases when it's desirable to immediately destroy a view scoped bean as well when the browser <code>unload</code> event is invoked. I.e. when the user
  * navigates away by GET, or closes the browser tab/window. The standard Faces view scope does not support this. Since OmniFaces 2.2, this CDI view scope
  * annotation will guarantee that the <code>&#64;PreDestroy</code> annotated method is also invoked on browser unload. This trick is done by
- * <code>navigator.sendBeacon</code>. For browsers not supporting <code>navigator.sendBeacon</code>, it will fallback to a synchronous XHR request.
+ * <code>navigator.sendBeacon</code>.
  * <p>
  * There is no guarantee that the {@link FacesContext} is available during <code>&#64;PreDestroy</code>, so its logic should not rely on that.
  * <p>
@@ -63,9 +63,9 @@ import org.omnifaces.viewhandler.OmniViewHandler;
  * HTTP session. For more detail, see the {@link #saveInViewState()}.
  * <p>
  * Since OmniFaces 3.14.26, browsers supporting keepalive fetch send the unload request via keepalive fetch whenever the view state is short enough for a
- * request header, which is the case with server side state saving. The keepalive fetch and the synchronous XHR request then carry their parameters in the
- * <code>OmniFaces-Event</code>, <code>OmniFaces-View-Scope</code> and <code>OmniFaces-View-State</code> request headers as well, so that the server can process
- * the unload without the request body, which may be lost when the browser aborts the request while it is still in transit.
+ * request header, which is the case with server side state saving. The keepalive fetch then carries its parameters in the <code>OmniFaces-Event</code>,
+ * <code>OmniFaces-View-Scope</code> and <code>OmniFaces-View-State</code> request headers as well, so that the server can process the unload without the
+ * request body, which may be lost when the browser aborts the request while it is still in transit.
  * <p>
  * Since OmniFaces 3.14.28, a view scoped bean of a view which never reaches the client along with its unload script is destroyed at the end of the request
  * which created it. This is the case when the request is redirected or forwarded to another view, or when it responds with a file download or an error page. A

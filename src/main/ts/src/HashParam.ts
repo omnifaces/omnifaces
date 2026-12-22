@@ -55,12 +55,7 @@ export namespace HashParam {
     export function update(name: string, value: string) {
         updating = true;
         const location = window.location;
-        let oldHashQueryString = location.hash;
-
-        if (oldHashQueryString.startsWith("#")) {
-            oldHashQueryString = oldHashQueryString.substring(1);
-        }
-
+        const oldHashQueryString = location.hash.substring(1);
         const newHashQueryString = Util.updateParameter(oldHashQueryString, name, value);
 
         if (newHashQueryString != oldHashQueryString) {

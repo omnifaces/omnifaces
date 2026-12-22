@@ -49,16 +49,6 @@ export namespace Push {
 
     abstract class PushConnection implements Connection {
 
-        // Private fields ---------------------------------------------------------------------------------------------
-
-        readonly url: string;
-        readonly channel: string;
-        readonly onopen: Function;
-        readonly onmessage: Function;
-        readonly onerror: Function;
-        readonly onclose: Function;
-        readonly behaviors: Record<string, Function[]>;
-
         // Constructor ------------------------------------------------------------------------------------------------
 
         /**
@@ -72,22 +62,14 @@ export namespace Push {
          * @param behaviors Client behavior functions to be invoked when specific message is received.
          */
         constructor(
-            url: string,
-            channel: string,
-            onopen: Function,
-            onmessage: Function,
-            onerror: Function,
-            onclose: Function,
-            behaviors: Record<string, Function[]>
-        ) {
-            this.url = url;
-            this.channel = channel;
-            this.onopen = onopen;
-            this.onmessage = onmessage;
-            this.onerror = onerror;
-            this.onclose = onclose;
-            this.behaviors = behaviors;
-        }
+            readonly url: string,
+            readonly channel: string,
+            readonly onopen: Function,
+            readonly onmessage: Function,
+            readonly onerror: Function,
+            readonly onclose: Function,
+            readonly behaviors: Record<string, Function[]>
+        ) {}
 
         // Public functions -------------------------------------------------------------------------------------------
 
@@ -290,16 +272,9 @@ export namespace Push {
         }
 
         if (!connections[channel]) {
-            onopen = Util.resolveFunction(onopen);
-            onmessage = Util.resolveFunction(onmessage);
-            onerror = Util.resolveFunction(onerror);
-
-            if (sse) {
-                connections[channel] = new SseConnection(getSseURL(host, uri), channel, onopen, onmessage, onerror, onclose, behaviors);
-            }
-            else {
-                connections[channel] = new SocketConnection(getSocketURL(host, uri), channel, onopen, onmessage, onerror, onclose, behaviors);
-            }
+            [onopen, onmessage, onerror] = [onopen, onmessage, onerror].map(fn => Util.resolveFunction(fn));
+            const url = sse ? getSseURL(host, uri) : getSocketURL(host, uri);
+            connections[channel] = new (sse ? SseConnection : SocketConnection)(url, channel, onopen, onmessage, onerror, onclose, behaviors);
         }
 
         if (autoconnect !== false) {

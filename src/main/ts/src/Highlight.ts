@@ -25,14 +25,14 @@ export namespace Highlight {
 
     export const DATA_HIGHLIGHT_CLASS = "data-omnifaces-highlight-class";
     export const DATA_HIGHLIGHT_LABEL = "data-omnifaces-highlight-label";
-    export const DATA_HIGHLIGHT_TRACKED = "data-omnifaces-highlight-tracked";
+    const DATA_HIGHLIGHT_TRACKED = "data-omnifaces-highlight-tracked";
 
     const FACES_PARAM_PREFIX = "jakarta.faces.";
     const PRIMEFACES_INPUT_SUFFIX = /(_(h?input|editableInput|hidden|countryCode|color|source|target|value|text)|\W\d+)$/;
     const PRIMEFACES_WIDGET_CLASS = /(^|\s)(ui|p)-[a-z]/; // The prefix is "ui-" until PrimeFaces 16, and "p-" since PrimeFaces 17.
     const PRIMEFACES_KNOB = ".ui-knob, .p-knob";
     const PRIMEFACES_HELPER_FIELDS = [".ui", ".p"].flatMap(prefix => [
-        ...["column", "tree", "picklist", "selectlistbox", "selectonemenu", "selectcheckboxmenu", "splitbuttonmenu"].map(name => `${prefix}-${name}-filter`),
+        ..."column tree picklist selectlistbox selectonemenu selectcheckboxmenu splitbuttonmenu".split(" ").map(name => `${prefix}-${name}-filter`),
         `${prefix}-datatable-filter-matchmode-input`,
         `${prefix}-knob + [type=hidden]`,
         `${prefix}-paginator *`,
@@ -234,7 +234,7 @@ export namespace Highlight {
      * Remember the current values, so that a value which is changed during an ajax request is not taken for a submitted one.
      */
     function rememberValues() {
-        valuesBeforeAjax = new Map(Array.from(getFieldsByName(), ([name, fields]) => [name, getValue(fields)]));
+        valuesBeforeAjax = new Map([...getFieldsByName()].map(([name, fields]) => [name, getValue(fields)]));
     }
 
     function forgetValues() {
@@ -257,18 +257,11 @@ export namespace Highlight {
     function getFieldsByName(): Map<string, Field[]> {
         const fieldsByName = new Map<string, Field[]>();
 
-        for (const form of Array.from(document.forms)) {
-            for (const field of Array.from(form.elements) as Field[]) {
-                if (isTrackable(field)) {
-                    const fields = fieldsByName.get(field.name);
-
-                    if (fields) {
-                        fields.push(field);
-                    }
-                    else {
-                        fieldsByName.set(field.name, [field]);
-                    }
-                }
+        for (const field of [...document.forms].flatMap(form => [...form.elements] as Field[])) {
+            if (isTrackable(field)) {
+                const fields = fieldsByName.get(field.name) ?? [];
+                fields.push(field);
+                fieldsByName.set(field.name, fields);
             }
         }
 
@@ -285,11 +278,11 @@ export namespace Highlight {
      */
     function getValue(fields: Field[]): string {
         return JSON.stringify(fields.flatMap(field => {
-            if (field instanceof HTMLSelectElement) {
-                return Array.from(field.selectedOptions).map(option => option.value);
+            if ("selectedOptions" in field) {
+                return [...field.selectedOptions].map(option => option.value);
             }
 
-            const unchecked = field instanceof HTMLInputElement && CHECKABLE_TYPES.includes(field.type) && !field.checked;
+            const unchecked = CHECKABLE_TYPES.includes(field.type) && !(field as HTMLInputElement).checked;
             return unchecked ? [] : [field.value];
         }));
     }
@@ -324,17 +317,17 @@ export namespace Highlight {
      * Return the label to which the given input element, or else any element inside it, refers via ARIA.
      */
     function getAriaLabel(input: HTMLElement): HTMLElement | undefined {
-        return [input, ...Array.from(input.querySelectorAll("[aria-labelledby]"))]
+        return [input, ...input.querySelectorAll("[aria-labelledby]")]
             .map(element => document.getElementById(element.getAttribute("aria-labelledby") ?? ""))
             .find(label => label instanceof HTMLLabelElement && !input.contains(label)) ?? undefined;
     }
 
     function isTextField(field: Field): boolean {
-        return !(field instanceof HTMLSelectElement) && !NON_TEXT_TYPES.includes(field.type) && !field.readOnly;
+        return !("selectedOptions" in field) && !NON_TEXT_TYPES.includes(field.type) && !field.readOnly;
     }
 
     function isField(element: HTMLElement): boolean {
-        return element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement;
+        return element.matches("input, select, textarea");
     }
 
     /**
@@ -342,18 +335,8 @@ export namespace Highlight {
      * @return A mapping of all <code>label</code> elements keyed by their <code>for</code> attribute.
      */
     function getLabelsByFor(): Record<string, HTMLLabelElement> {
-        const labels = document.getElementsByTagName("LABEL") as HTMLCollectionOf<HTMLLabelElement>;
-        const labelsByFor: Record<string, HTMLLabelElement> = {};
-
-        for (const label of Array.from(labels)) {
-            const htmlFor = label.htmlFor;
-
-            if (htmlFor) {
-                labelsByFor[htmlFor] = label;
-            }
-        }
-
-        return labelsByFor;
+        const labels = [...document.querySelectorAll("label")].filter(label => label.htmlFor);
+        return Object.fromEntries(labels.map(label => [label.htmlFor, label]));
     }
 
     /**
@@ -362,17 +345,7 @@ export namespace Highlight {
      * @return HTML element identified by given client ID, if any.
      */
     function getElementByIdOrName(clientId: string): HTMLElement | null {
-        let element = document.getElementById(clientId);
-
-        if (!element) {
-            const elements = document.getElementsByName(clientId); // #21
-
-            if (elements?.length) {
-                element = elements[0];
-            }
-        }
-
-        return element;
+        return document.getElementById(clientId) ?? document.getElementsByName(clientId)[0] ?? null; // #21
     }
 
     function splitClasses(styleClass: string): string[] {

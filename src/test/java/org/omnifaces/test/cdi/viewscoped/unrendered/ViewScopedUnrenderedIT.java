@@ -33,6 +33,7 @@ import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
@@ -242,6 +243,9 @@ public class ViewScopedUnrenderedIT extends OmniFacesIT {
     }
 
     @Test
+    @DisabledIfSystemProperty(
+        named = "profile.id", matches = "quarkus-.*", disabledReason = "Quarkus ignores the response buffer size and commits the response at 16KB, so the error page cannot be shown anymore"
+    )
     public void ajaxExceptionDuringRenderMustDestroyNewBean() throws IOException {
         openPostbackPage();
         Map<String, Integer> before = getCounts();

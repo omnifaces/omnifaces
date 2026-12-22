@@ -47,8 +47,7 @@ import org.omnifaces.vdl.FacesComponentConfig;
  * see them.
  * <p>
  * On initial render, the component writes a wrapper element with a placeholder (optional, see "Placeholder" below) and schedules a viewport intersection
- * listener on it via <code>OmniFaces.js</code>, which uses <code>IntersectionObserver</code> when available and falls back to
- * <code>scroll</code>/<code>resize</code>/<code>orientationChange</code> listeners otherwise. As soon as the wrapper intersects the viewport, a single
+ * listener on it via <code>OmniFaces.js</code>, which uses <code>IntersectionObserver</code>. As soon as the wrapper intersects the viewport, a single
  * <code>faces.ajax.request</code> targeting its own client id is fired. During that request, the component detects the trigger, invokes the optional listener
  * with a {@link LazyPanelEvent} argument, flips its <code>loaded</code> flag, and renders its children in place of the placeholder.
  *

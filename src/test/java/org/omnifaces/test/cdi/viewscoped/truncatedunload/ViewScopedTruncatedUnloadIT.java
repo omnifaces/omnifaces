@@ -37,10 +37,10 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 
 /**
- * An unload request sent via keepalive fetch or synchronous XHR carries its event, view scope ID and view state in request headers, next to the same values in
- * the request body, as long as the view state is short enough for a request header. The client script is verified against stubbed fetch and XHR. The server
- * receives the headers even when the body is still in transit or never arrives, and must then unload the view from the headers alone, without waiting for the
- * request body. A body still in transit is simulated via a raw socket which declares the full <code>Content-Length</code> but sends only part of the body.
+ * An unload request sent via keepalive fetch carries its event, view scope ID and view state in request headers, next to the same values in the request body,
+ * as long as the view state is short enough for a request header. The client script is verified against stubbed fetch. The server receives the headers even
+ * when the body is still in transit or never arrives, and must then unload the view from the headers alone, without waiting for the request body. A body still
+ * in transit is simulated via a raw socket which declares the full <code>Content-Length</code> but sends only part of the body.
  */
 public class ViewScopedTruncatedUnloadIT extends OmniFacesIT {
 
@@ -55,14 +55,6 @@ public class ViewScopedTruncatedUnloadIT extends OmniFacesIT {
         + " Request.prototype.keepalive = false;"
         + " window.unloadFetch = null;"
         + " window.fetch = function(url, init) { window.unloadFetch = init; return { 'catch': function() {} }; };";
-
-    private static final String SCRIPT_STUB_XHR = "window.Request = undefined;"
-        + " Object.defineProperty(navigator, 'sendBeacon', { value: undefined });"
-        + " window.unloadXhr = null;"
-        + " window.XMLHttpRequest = function() { this.headers = {}; };"
-        + " XMLHttpRequest.prototype.open = function(method) { this.method = method; };"
-        + " XMLHttpRequest.prototype.setRequestHeader = function(name, value) { this.headers[name] = value; };"
-        + " XMLHttpRequest.prototype.send = function() { window.unloadXhr = this; };";
 
     private static final String SCRIPT_FIRE_UNLOAD = "var event = new Event('beforeunload', { cancelable: true });"
         + " Object.defineProperty(event, 'returnValue', { value: '', writable: true });"
@@ -103,14 +95,17 @@ public class ViewScopedTruncatedUnloadIT extends OmniFacesIT {
     @Test
     void unloadViaKeepaliveFetchWithHeaders() {
         executeScript(SCRIPT_STUB_KEEPALIVE_FETCH);
-        assertUnloadRequestWithHeaders("window.unloadFetch");
-        assertEquals(true, executeScript("return window.unloadFetch.keepalive"));
-    }
+        var viewScopeId = getViewScopeId();
+        var viewStateValue = viewState.getAttribute("value");
+        executeScript(SCRIPT_FIRE_UNLOAD);
 
-    @Test
-    void unloadViaSynchronousXhrWithHeaders() {
-        executeScript(SCRIPT_STUB_XHR);
-        assertUnloadRequestWithHeaders("window.unloadXhr");
+        assertAll(
+            () -> assertEquals(true, executeScript("return window.unloadFetch.keepalive")),
+            () -> assertEquals("POST", executeScript("return window.unloadFetch.method")),
+            () -> assertEquals("unload", executeScript("return window.unloadFetch.headers['" + HEADER_EVENT + "']")),
+            () -> assertEquals(viewScopeId, executeScript("return window.unloadFetch.headers['" + HEADER_VIEW_SCOPE + "']")),
+            () -> assertEquals(viewStateValue, executeScript("return window.unloadFetch.headers['" + HEADER_VIEW_STATE + "']"))
+        );
     }
 
     /**
@@ -126,19 +121,6 @@ public class ViewScopedTruncatedUnloadIT extends OmniFacesIT {
         executeScript(SCRIPT_FIRE_UNLOAD);
 
         assertNull(executeScript("return window.unloadFetch"));
-    }
-
-    private void assertUnloadRequestWithHeaders(String request) {
-        var viewScopeId = getViewScopeId();
-        var viewStateValue = viewState.getAttribute("value");
-        executeScript(SCRIPT_FIRE_UNLOAD);
-
-        assertAll(
-            () -> assertEquals("POST", executeScript("return " + request + ".method")),
-            () -> assertEquals("unload", executeScript("return " + request + ".headers['" + HEADER_EVENT + "']")),
-            () -> assertEquals(viewScopeId, executeScript("return " + request + ".headers['" + HEADER_VIEW_SCOPE + "']")),
-            () -> assertEquals(viewStateValue, executeScript("return " + request + ".headers['" + HEADER_VIEW_STATE + "']"))
-        );
     }
 
     /**

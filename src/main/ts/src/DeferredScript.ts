@@ -22,34 +22,13 @@ import { Util } from "./Util";
  */
 export namespace DeferredScript {
 
+    // Private types --------------------------------------------------------------------------------------------------
+
+    type Script = [url: string, crossorigin: string, integrity: string, begin: Function, success: Function, error: Function];
+
     // Private static fields ------------------------------------------------------------------------------------------
 
     const deferredScripts: Script[] = [];
-
-    // Private static classes -----------------------------------------------------------------------------------------
-
-    class Script {
-
-        // Private fields ---------------------------------------------------------------------------------------------
-
-        readonly url: string;
-        readonly crossorigin: string;
-        readonly integrity: string;
-        readonly begin: Function;
-        readonly success: Function;
-        readonly error: Function;
-
-        // Constructor ------------------------------------------------------------------------------------------------
-
-        constructor(url: string, crossorigin: string, integrity: string, begin: Function, success: Function, error: Function) {
-            this.url = url;
-            this.crossorigin = crossorigin;
-            this.integrity = integrity;
-            this.begin = begin;
-            this.success = success;
-            this.error = error;
-        }
-    }
 
     // Public static functions ----------------------------------------------------------------------------------------
 
@@ -63,7 +42,7 @@ export namespace DeferredScript {
      * @param error Optional; Function to invoke when loading of deferred script failed.
      */
     export function add(url: string, crossorigin: string, integrity: string, begin: Function, success: Function, error: Function) {
-        deferredScripts.push(new Script(url, crossorigin, integrity, begin, success, error));
+        deferredScripts.push([url, crossorigin, integrity, begin, success, error]);
 
         if (deferredScripts.length == 1) {
             Util.addOnloadListener(function() {
@@ -79,24 +58,11 @@ export namespace DeferredScript {
      * @param index The index of the deferred script to be loaded. If no one exists, then the method returns.
      */
     function loadDeferredScript(index: number) {
-        if (index < 0 || index >= deferredScripts.length) {
-            return; // No such script.
-        }
-
         const deferredScript = deferredScripts[index];
-        const completeFunction = function() {
-            loadDeferredScript(index + 1);
-        };
 
-        Util.loadScript(
-            deferredScript.url,
-            deferredScript.crossorigin,
-            deferredScript.integrity,
-            deferredScript.begin,
-            deferredScript.success,
-            deferredScript.error,
-            completeFunction
-        );
+        if (deferredScript) {
+            Util.loadScript(...deferredScript, () => loadDeferredScript(index + 1));
+        }
     }
 
 }

@@ -103,7 +103,6 @@ describe("OmniFaces.Highlight namespace", () => {
     const EXPECTED_MEMBERS: Record<string, string> = {
         DATA_HIGHLIGHT_CLASS: "string",
         DATA_HIGHLIGHT_LABEL: "string",
-        DATA_HIGHLIGHT_TRACKED: "string",
         highlightErrors: "function",
         highlightChanges: "function",
     };
