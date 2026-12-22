@@ -12,11 +12,21 @@
  */
 package org.omnifaces.component.input;
 
+import static jakarta.faces.view.facelets.FaceletContext.FACELET_CONTEXT_KEY;
 import static org.omnifaces.util.Messages.addFlashGlobalWarn;
 import static org.omnifaces.util.Utils.isEmpty;
 
 import java.io.IOException;
+import java.util.Map;
+import java.util.ResourceBundle;
 
+import jakarta.el.ELContext;
+import jakarta.el.MethodExpression;
+import jakarta.el.MethodInfo;
+import jakarta.el.MethodNotFoundException;
+import jakarta.el.PropertyNotFoundException;
+import jakarta.el.ValueExpression;
+import jakarta.el.ValueReference;
 import jakarta.faces.component.FacesComponent;
 import jakarta.faces.component.UIViewAction;
 import jakarta.faces.context.ExternalContext;
@@ -76,6 +86,19 @@ import org.omnifaces.util.State;
  * </pre>
  * <p>
  * Note that the message will only be shown when the redirect has actually taken place. The support was added in OmniFaces 3.2.
+ *
+ * <h2>Value expression as action</h2>
+ * <p>
+ * The <code>action</code> attribute also accepts a property of an object which evaluates to the outcome, such as a resource bundle key or a bean property, in
+ * the form of <code>#{base.property}</code> or <code>#{base['key']}</code>.
+ *
+ * <pre>
+ * &lt;o:viewAction action="#{outcomes.home}" if="#{bean.property eq null}" /&gt;
+ * </pre>
+ * <p>
+ * An action method always takes precedence. The expression is only evaluated as a value when there is no such method. When the property, bundle key or map key
+ * does not exist either, then a <code>MethodNotFoundException</code> is thrown. This is specific to <code>&lt;o:viewAction&gt;</code>. The standard
+ * <code>&lt;f:viewAction&gt;</code> and the command components only accept an action method or a literal outcome. The support was added in OmniFaces 5.6.
  *
  * @author Bauke Scholtz
  * @since 2.2
@@ -166,7 +189,98 @@ public class ViewAction extends UIViewAction {
 
     }
 
+    /**
+     * Invokes the action method, or evaluates the same expression as a value when there is no such method. When there is no such property, bundle key or map
+     * key either, then the original {@link MethodNotFoundException} is thrown.
+     */
+    private static class ValueFallbackMethodExpression extends MethodExpression {
+
+        private static final long serialVersionUID = 1L;
+
+        private final MethodExpression method;
+        private final ValueExpression value;
+
+        public ValueFallbackMethodExpression(MethodExpression method, ValueExpression value) {
+            this.method = method;
+            this.value = value;
+        }
+
+        @Override
+        public Object invoke(ELContext context, Object[] params) {
+            try {
+                return method.invoke(context, params);
+            }
+            catch (MethodNotFoundException methodNotFound) {
+                try {
+                    if (isMissingKey(value.getValueReference(context))) {
+                        throw new PropertyNotFoundException("Key not found: " + getExpressionString());
+                    }
+
+                    return value.getValue(context);
+                }
+                catch (PropertyNotFoundException | MethodNotFoundException valueNotFound) {
+                    methodNotFound.addSuppressed(valueNotFound);
+                    throw methodNotFound;
+                }
+            }
+        }
+
+        private static boolean isMissingKey(ValueReference reference) {
+            if (reference == null) {
+                return false;
+            }
+
+            var base = reference.getBase();
+            var key = reference.getProperty();
+
+            if (base instanceof ResourceBundle bundle) {
+                return !bundle.containsKey(key.toString());
+            }
+
+            return base instanceof Map<?, ?> map && !map.containsKey(key);
+        }
+
+        @Override
+        public MethodInfo getMethodInfo(ELContext context) {
+            return method.getMethodInfo(context);
+        }
+
+        @Override
+        public String getExpressionString() {
+            return method.getExpressionString();
+        }
+
+        @Override
+        public boolean isLiteralText() {
+            return method.isLiteralText();
+        }
+
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof ValueFallbackMethodExpression other && method.equals(other.method);
+        }
+
+        @Override
+        public int hashCode() {
+            return method.hashCode();
+        }
+
+    }
+
     // Getters/setters ------------------------------------------------------------------------------------------------
+
+    /**
+     * Sets the action expression. If it is not a literal outcome, then it may also reference a property which evaluates to the outcome. An action method takes
+     * precedence over a property.
+     */
+    @Override
+    public void setActionExpression(MethodExpression actionExpression) {
+        super.setActionExpression(
+            actionExpression == null || actionExpression.isLiteralText()
+                ? actionExpression
+                : new ValueFallbackMethodExpression(actionExpression, createValueExpression(actionExpression.getExpressionString()))
+        );
+    }
 
     /**
      * Returns <code>true</code> if the <code>immediate="true"</code> attribute is <strong>not</strong> set, otherwise delegate to super, hereby maintaining the
@@ -195,6 +309,18 @@ public class ViewAction extends UIViewAction {
      */
     public void setMessage(String message) {
         state.put(PropertyKeys.message, message);
+    }
+
+    // Helpers --------------------------------------------------------------------------------------------------------
+
+    /**
+     * The value expression must be created with the Facelet context when available, so that it captures the Facelets variables such as <code>ui:param</code>.
+     */
+    private static ValueExpression createValueExpression(String expression) {
+        var context = FacesContext.getCurrentInstance();
+        var faceletContext = (ELContext) context.getAttributes().get(FACELET_CONTEXT_KEY);
+        var elContext = faceletContext != null ? faceletContext : context.getELContext();
+        return context.getApplication().getExpressionFactory().createValueExpression(elContext, expression, Object.class);
     }
 
 }
