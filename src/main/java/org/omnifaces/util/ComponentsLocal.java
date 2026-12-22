@@ -531,6 +531,10 @@ public final class ComponentsLocal {
             if (sourceClientId != null) {
                 var actionSource = findComponentIgnoringIAE(context, parent, sourceClientId);
 
+                if (actionSource == null) {
+                    actionSource = findComponentIgnoringIAE(context, parent, stripItemIndex(context, sourceClientId));
+                }
+
                 if (actionSource != null) {
                     return actionSource;
                 }
@@ -1074,9 +1078,21 @@ public final class ComponentsLocal {
 
     private static Pattern getIterationIndexPattern(FacesContext context) {
         return getApplicationAttribute(context, "omnifaces.IterationIndexPattern", () -> {
-            var quotedSeparatorChar = quote(Character.toString(context.getNamingContainerSeparatorChar()));
+            var quotedSeparatorChar = getQuotedSeparatorChar(context);
             return Pattern.compile("(" + quotedSeparatorChar + "|^)([0-9]+" + quotedSeparatorChar + ")");
         });
+    }
+
+    /**
+     * Strip item index in pattern <code>:[0-9]+</code> from the end of the given client ID. Each radio button and checkbox of a
+     * <code>&lt;h:selectOneRadio&gt;</code> and <code>&lt;h:selectManyCheckbox&gt;</code> has such a client ID.
+     */
+    private static String stripItemIndex(FacesContext context, String clientId) {
+        return clientId.replaceAll(getQuotedSeparatorChar(context) + "[0-9]+$", "");
+    }
+
+    private static String getQuotedSeparatorChar(FacesContext context) {
+        return quote(Character.toString(context.getNamingContainerSeparatorChar()));
     }
 
     /**
