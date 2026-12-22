@@ -861,6 +861,7 @@ public final class Components {
 		ViewHandler viewHandler = context.getApplication().getViewHandler();
 		UIViewRoot view = viewHandler.createView(context, normalizedViewId);
 		FacesContext temporaryContext = new TemporaryViewFacesContext(context, view);
+		Object processedResourceDependencies = Hacks.removeProcessedResourceDependencies(context);
 
 		try {
 			setContext(temporaryContext);
@@ -868,6 +869,7 @@ public final class Components {
 		}
 		finally {
 			setContext(context);
+			Hacks.restoreProcessedResourceDependencies(context, processedResourceDependencies);
 		}
 
 		return view;
