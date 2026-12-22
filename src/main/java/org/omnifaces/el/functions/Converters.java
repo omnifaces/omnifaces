@@ -270,8 +270,13 @@ public final class Converters {
         var arrays = new Object[(sourceSize + fragmentSize - 1) / fragmentSize][];
 
         for (int i = 0, j = 0; i < sourceSize; i += fragmentSize, j++) {
-            arrays[j] = new Object[Math.min(fragmentSize, sourceSize - i)];
-            System.arraycopy(array, i, arrays[j], 0, arrays[j].length);
+            var fragment = new Object[Math.min(fragmentSize, sourceSize - i)];
+
+            for (int k = 0; k < fragment.length; k++) {
+                fragment[k] = Array.get(array, i + k);
+            }
+
+            arrays[j] = fragment;
         }
 
         return arrays;
