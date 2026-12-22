@@ -34,6 +34,15 @@ public class ComponentsIT extends OmniFacesIT {
 	@FindBy(id="form:commandButtonAjaxListener")
 	private WebElement commandButtonAjaxListener;
 
+	@FindBy(id="form:selectOneRadioAjaxListener:1")
+	private WebElement selectOneRadioAjaxListener;
+
+	@FindBy(id="form:selectManyCheckboxAjaxListener:1")
+	private WebElement selectManyCheckboxAjaxListener;
+
+	@FindBy(id="form:table:1:selectOneRadioAjaxListener:1")
+	private WebElement selectOneRadioInTableAjaxListener;
+
 	@FindBy(id="form:primeFacesCommandButtonAction")
 	private WebElement primeFacesCommandButtonAction;
 
@@ -77,6 +86,24 @@ public class ComponentsIT extends OmniFacesIT {
 	@Test
 	public void testCommandButtonAjaxListener() {
 		guardAjax(commandButtonAjaxListener).click();
+		assertEquals("[#{componentsITBean.submit()}]", expressions.getText());
+	}
+
+	@Test
+	public void testSelectOneRadioAjaxListener() {
+		guardAjax(selectOneRadioAjaxListener).click();
+		assertEquals("[#{componentsITBean.submit()}]", expressions.getText());
+	}
+
+	@Test
+	public void testSelectManyCheckboxAjaxListener() {
+		guardAjax(selectManyCheckboxAjaxListener).click();
+		assertEquals("[#{componentsITBean.submit()}]", expressions.getText());
+	}
+
+	@Test
+	public void testSelectOneRadioInTableAjaxListener() {
+		guardAjax(selectOneRadioInTableAjaxListener).click();
 		assertEquals("[#{componentsITBean.submit()}]", expressions.getText());
 	}
 

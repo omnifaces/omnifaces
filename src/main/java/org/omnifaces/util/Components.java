@@ -1007,6 +1007,10 @@ public final class Components {
 			if (sourceClientId != null) {
 				UIComponent actionSource = findComponentIgnoringIAE(parent, sourceClientId);
 
+				if (actionSource == null) {
+					actionSource = findComponentIgnoringIAE(parent, stripItemIndexFromClientId(sourceClientId));
+				}
+
 				if (actionSource != null) {
 					return actionSource;
 				}
@@ -1680,8 +1684,20 @@ public final class Components {
 	 * Strip UIData/UIRepeat iteration index in pattern <code>:[0-9+]:</code> from given component client ID.
 	 */
 	private static String stripIterationIndexFromClientId(String clientId) {
-		String separatorChar = Character.toString(UINamingContainer.getSeparatorChar(getContext()));
-		return clientId.replaceAll(quote(separatorChar) + "[0-9]+" + quote(separatorChar), separatorChar);
+		String separator = getSeparator();
+		return clientId.replaceAll(quote(separator) + "[0-9]+" + quote(separator), separator);
+	}
+
+	/**
+	 * Strip item index in pattern <code>:[0-9]+</code> from the end of the given client ID. Each radio button and checkbox
+	 * of a <code>&lt;h:selectOneRadio&gt;</code> and <code>&lt;h:selectManyCheckbox&gt;</code> has such a client ID.
+	 */
+	private static String stripItemIndexFromClientId(String clientId) {
+		return clientId.replaceAll(quote(getSeparator()) + "[0-9]+$", "");
+	}
+
+	private static String getSeparator() {
+		return Character.toString(UINamingContainer.getSeparatorChar(getContext()));
 	}
 
 	/**

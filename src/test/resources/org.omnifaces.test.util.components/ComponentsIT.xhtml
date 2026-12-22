@@ -29,6 +29,25 @@
 			<h:commandButton id="commandButtonAction" action="#{componentsITBean.submit}"><f:ajax render=":expressions" /></h:commandButton>
 			<h:commandButton id="commandButtonActionListener" actionListener="#{componentsITBean.submit()}"><f:ajax render=":expressions" /></h:commandButton>
 			<h:commandButton id="commandButtonAjaxListener" value="f:ajax"><f:ajax listener="#{componentsITBean.submit()}" render=":expressions" /></h:commandButton>
+			<h:selectOneRadio id="selectOneRadioAjaxListener">
+				<f:selectItem itemValue="a" />
+				<f:selectItem itemValue="b" />
+				<f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+			</h:selectOneRadio>
+			<h:selectManyCheckbox id="selectManyCheckboxAjaxListener">
+				<f:selectItem itemValue="a" />
+				<f:selectItem itemValue="b" />
+				<f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+			</h:selectManyCheckbox>
+			<h:dataTable id="table" value="#{[1, 2]}">
+				<h:column>
+					<h:selectOneRadio id="selectOneRadioAjaxListener">
+						<f:selectItem itemValue="a" />
+						<f:selectItem itemValue="b" />
+						<f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+					</h:selectOneRadio>
+				</h:column>
+			</h:dataTable>
 			<p:commandButton id="primeFacesCommandButtonAction" action="#{componentsITBean.submit}" update=":expressions" />
 			<p:commandButton id="primeFacesCommandButtonActionListener" actionListener="#{componentsITBean.submit()}" update=":expressions" />
 			<h:commandButton id="buildView" value="buildView" action="#{componentsITBean.buildView}"><f:ajax render=":buildViewResources :currentViewResources" /></h:commandButton>
