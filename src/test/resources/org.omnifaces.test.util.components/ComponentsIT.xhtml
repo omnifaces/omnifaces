@@ -29,6 +29,25 @@
             <h:commandButton id="commandButtonAction" value="commandButtonAction" action="#{componentsITBean.submit}"><f:ajax render=":expressions" /></h:commandButton>
             <h:commandButton id="commandButtonActionListener" value="commandButtonActionListener" actionListener="#{componentsITBean.submit()}"><f:ajax render=":expressions" /></h:commandButton>
             <h:commandButton id="commandButtonAjaxListener" value="commandButtonAjaxListener"><f:ajax listener="#{componentsITBean.submit()}" render=":expressions" /></h:commandButton>
+            <h:selectOneRadio id="selectOneRadioAjaxListener">
+                <f:selectItem itemValue="a" />
+                <f:selectItem itemValue="b" />
+                <f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+            </h:selectOneRadio>
+            <h:selectManyCheckbox id="selectManyCheckboxAjaxListener">
+                <f:selectItem itemValue="a" />
+                <f:selectItem itemValue="b" />
+                <f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+            </h:selectManyCheckbox>
+            <h:dataTable id="table" value="#{[1, 2]}">
+                <h:column>
+                    <h:selectOneRadio id="selectOneRadioAjaxListener">
+                        <f:selectItem itemValue="a" />
+                        <f:selectItem itemValue="b" />
+                        <f:ajax listener="#{componentsITBean.submit()}" render=":expressions" />
+                    </h:selectOneRadio>
+                </h:column>
+            </h:dataTable>
             <p:commandButton id="primeFacesCommandButtonAction" value="primeFacesCommandButtonAction" action="#{componentsITBean.submit}" update=":expressions" />
             <p:commandButton id="primeFacesCommandButtonActionListener" value="primeFacesCommandButtonActionListener" actionListener="#{componentsITBean.submit()}" update=":expressions" />
             <h:commandButton id="addScriptResource" value="addScriptResource" action="#{componentsITBean.addScriptResource}"><f:ajax /></h:commandButton>
