@@ -13,10 +13,23 @@
 package org.omnifaces.test.model.tree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+import org.omnifaces.model.tree.AbstractTreeModel;
 import org.omnifaces.model.tree.ListTreeModel;
+import org.omnifaces.model.tree.SortedTreeModel;
 import org.omnifaces.model.tree.TreeModel;
 
 class TestTreeModel {
@@ -58,6 +71,152 @@ class TestTreeModel {
         assertEquals("One[Two, Three]", one.toString());
         assertEquals("One[Two, Three]", copyOne.toString());
         assertNotEquals(copyOne, one, one + " equals not " + copyOne);
+    }
+
+    @Test
+    void testSortedTreeIndexFollowsSortOrder() {
+        TreeModel<String> tree = new SortedTreeModel<>();
+        TreeModel<String> b = tree.addChild("B");
+        TreeModel<String> c = tree.addChild("C");
+        TreeModel<String> a = tree.addChild("A");
+        TreeModel<String> ab = a.addChild("B");
+        TreeModel<String> aa = a.addChild("A");
+        assertEquals("[A[A, B], B, C]", tree.toString());
+
+        assertEquals("0", a.getIndex());
+        assertEquals("1", b.getIndex());
+        assertEquals("2", c.getIndex());
+        assertEquals("0_0", aa.getIndex());
+        assertEquals("0_1", ab.getIndex());
+
+        assertTrue(a.isFirst());
+        assertFalse(b.isFirst());
+        assertFalse(a.isLast());
+        assertTrue(c.isLast());
+
+        assertSame(b, a.getNextSibling());
+        assertSame(c, b.getNextSibling());
+        assertNull(c.getNextSibling());
+        assertNull(a.getPreviousSibling());
+        assertSame(a, b.getPreviousSibling());
+        assertSame(b, c.getPreviousSibling());
+
+        a.remove();
+        assertEquals("[B, C]", tree.toString());
+        assertEquals("0", b.getIndex());
+        assertEquals("1", c.getIndex());
+    }
+
+    @Test
+    void testSortedTreeChildrenFollowReplacedChild() {
+        TreeModel<String> tree = new SortedTreeModel<>();
+        TreeModel<String> a = tree.addChild("A");
+        TreeModel<String> b = tree.addChild("B");
+        assertEquals("[A, B]", tree.getChildren().toString());
+
+        b.remove();
+        TreeModel<String> c = tree.addChild("C");
+        assertEquals("[A, C]", tree.getChildren().toString());
+        assertSame(c, a.getNextSibling());
+    }
+
+    @Test
+    void testSortedTreeReturnsExistingChildForDuplicate() {
+        TreeModel<String> tree = new SortedTreeModel<>();
+        TreeModel<String> a = tree.addChild("A");
+        TreeModel<String> b = tree.addChild("B");
+        assertSame(b, tree.addChild("B"));
+        assertSame(a, tree.addChildNode(a));
+
+        tree.addChild("A").addChild("X");
+        assertEquals("[A[X], B]", tree.toString());
+
+        TreeModel<String> otherTree = new SortedTreeModel<>();
+        TreeModel<String> otherB = otherTree.addChild("B");
+        assertSame(b, tree.addChildNode(otherB));
+        assertSame(otherTree, otherB.getParent());
+        assertEquals("[A[X], B]", tree.toString());
+    }
+
+    @Test
+    void testSortedTreeReturnsExistingChildForDataComparingAsEqual() {
+        TreeModel<BigDecimal> tree = new SortedTreeModel<>();
+        TreeModel<BigDecimal> one = tree.addChild(new BigDecimal("1.0"));
+        assertSame(one, tree.addChild(new BigDecimal("1.00")));
+        assertEquals("[1.0]", tree.toString());
+    }
+
+    @Test
+    void testSortedTreeTreatsNullDataAsEqual() {
+        TreeModel<String> tree = new SortedTreeModel<>();
+        tree.addChild("A");
+        TreeModel<String> empty = tree.addChild(null);
+        assertSame(empty, tree.addChild(null));
+        assertEquals("[, A]", tree.toString());
+
+        empty.remove();
+        assertEquals("[A]", tree.toString());
+    }
+
+    @Test
+    void testLinkedHashSetTreeReturnsExistingChildForDuplicate() {
+        TreeModel<String> tree = new LinkedHashSetTreeModel();
+        TreeModel<String> b = tree.addChild("B");
+        tree.addChild("A");
+        assertSame(b, tree.addChild("B"));
+        assertEquals("[B, A]", tree.toString());
+    }
+
+    @Test
+    void testListTreeAcceptsDuplicate() {
+        TreeModel<String> tree = new ListTreeModel<>();
+        TreeModel<String> a = tree.addChild("A");
+        assertNotSame(a, tree.addChild("A"));
+        assertEquals("[A, A]", tree.toString());
+    }
+
+    @Test
+    void testListTreeIndexFollowsInsertionOrder() {
+        TreeModel<String> tree = new ListTreeModel<>();
+        TreeModel<String> b = tree.addChild("B");
+        TreeModel<String> a = tree.addChild("A");
+        assertEquals("0", b.getIndex());
+        assertEquals("1", a.getIndex());
+        assertTrue(b.isFirst());
+        assertTrue(a.isLast());
+
+        b.remove();
+        assertEquals("0", a.getIndex());
+        assertTrue(a.isFirst());
+        assertTrue(a.isLast());
+    }
+
+    @Test
+    void testOverriddenGetChildrenCanUsePositionOfChild() {
+        TreeModel<String> tree = new LastChildOmittingTreeModel();
+        tree.addChild("A");
+        tree.addChild("B");
+        assertEquals("[A]", tree.getChildren().toString());
+    }
+
+    public static class LinkedHashSetTreeModel extends AbstractTreeModel<String> {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected Collection<TreeModel<String>> createChildren() {
+            return new LinkedHashSet<>();
+        }
+    }
+
+    public static class LastChildOmittingTreeModel extends ListTreeModel<String> {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public List<TreeModel<String>> getChildren() {
+            return super.getChildren().stream().filter(child -> !child.isLast()).collect(Collectors.toList());
+        }
     }
 
 }
