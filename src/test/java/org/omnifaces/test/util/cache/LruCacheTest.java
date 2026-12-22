@@ -27,6 +27,7 @@ import static org.omnifaces.test.Concurrency.testThreadSafety;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -148,6 +149,16 @@ class LruCacheTest {
                     + "k" + (3 * SIZE) + " should not be evicted as it was explicitly removed"
             )
         );
+    }
+
+    @Test
+    void testValuesWithEqualValues() {
+        var cache = new LruCache<String, String>(3);
+        cache.put("k1", "v");
+        cache.put("k2", "v");
+        cache.put("k3", "w");
+
+        assertEquals(List.of("v", "v", "w"), cache.values().stream().sorted().toList(), "values() must have a value for each key");
     }
 
     @Test
