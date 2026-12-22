@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.omnifaces.util.FunctionalInterfaces.SerializableBiConsumer;
@@ -189,20 +190,20 @@ public class LruCache<K extends Serializable, V extends Serializable> implements
 
     @Override
     public Set<K> keySet() {
-        return copyAtomically(entries::keySet);
+        return copyAtomically(entries::keySet, Set::copyOf);
     }
 
     @Override
     public Collection<V> values() {
-        return executeAtomically(lock, () -> List.copyOf(entries.values()));
+        return copyAtomically(entries::values, List::copyOf);
     }
 
     @Override
     public Set<Entry<K, V>> entrySet() {
-        return copyAtomically(entries::entrySet);
+        return copyAtomically(entries::entrySet, Set::copyOf);
     }
 
-    private <E> Set<E> copyAtomically(Supplier<Collection<E>> collectionSupplier) {
-        return executeAtomically(lock, () -> Set.copyOf(collectionSupplier.get()));
+    private <E, C extends Collection<E>> C copyAtomically(Supplier<Collection<E>> view, Function<Collection<E>, C> copier) {
+        return executeAtomically(lock, () -> copier.apply(view.get()));
     }
 }
