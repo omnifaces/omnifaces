@@ -136,6 +136,16 @@ class TestLruCache {
     }
 
     @Test
+    void testValuesWithEqualValues() {
+        var cache = new LruCache<String, String>(3);
+        cache.put("k1", "v");
+        cache.put("k2", "v");
+        cache.put("k3", "w");
+
+        assertEquals(List.of("v", "v", "w"), cache.values().stream().sorted().collect(toList()), "values() must have a value for each key");
+    }
+
+    @Test
     void testImmutableViews() {
         assertAll(
             () -> assertThrows(UnsupportedOperationException.class, () -> lruCache.keySet().add("k"), "lruCache.keySet().add(\"k0\")"),
