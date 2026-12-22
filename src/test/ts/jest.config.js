@@ -13,6 +13,7 @@
 /** @type {import("jest").Config} */
 module.exports = {
     testEnvironment: "jsdom",
+    maxWorkers: 2,
     transform: {
         "^.+\\.ts$": "ts-jest",
     },
