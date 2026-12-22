@@ -20,6 +20,7 @@ import java.util.AbstractMap.SimpleEntry;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentMap;
@@ -193,7 +194,7 @@ public class LruCache<K extends Serializable, V extends Serializable> implements
 
     @Override
     public Collection<V> values() {
-        return copyAtomically(entries::values);
+        return executeAtomically(lock, () -> List.copyOf(entries.values()));
     }
 
     @Override
