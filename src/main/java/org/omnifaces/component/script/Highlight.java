@@ -95,12 +95,20 @@ import org.omnifaces.util.State;
  * &lt;o:highlight changedClass="changed" /&gt;
  * </pre>
  * <p>
- * You need to specify a CSS style associated with the class yourself. Note that the theme of a component library can override it while the input has focus. If
- * the highlight must stay visible during focus, then use a stronger CSS rule. For example,
+ * You need to specify a CSS style associated with the class yourself. For example,
  *
  * <pre>
  * .changed:not(label) {
- *     outline: 2px solid #f90 !important;
+ *     outline: 2px solid #f90;
+ * }
+ * </pre>
+ * <p>
+ * Note that the theme of a component library can override it while the input has focus. If the highlight must stay visible during focus, then use a more
+ * specific selector, for example with the ID of the form.
+ *
+ * <pre>
+ * #form .changed:not(label) {
+ *     outline: 2px solid #f90;
  * }
  * </pre>
  * <p>
