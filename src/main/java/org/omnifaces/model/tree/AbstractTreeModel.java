@@ -86,6 +86,11 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 		((AbstractTreeModel<T>) child).parent = this;
 		((AbstractTreeModel<T>) child).index = children.size();
 		children.add(child);
+
+		if (!(children instanceof List)) {
+			fixChildIndexes(); // Only a list adds the child as last one, a sorted set for example does not.
+		}
+
 		return child;
 	}
 
@@ -96,15 +101,22 @@ public abstract class AbstractTreeModel<T> implements TreeModel<T> {
 				parent.children.remove(this);
 
 				// Fix the indexes of the children (that's why it needs to be synchronized).
-				int newIndex = 0;
-				for (TreeModel<T> child : parent.children) {
-					((AbstractTreeModel<T>) child).index = newIndex;
-					newIndex++;
-				}
+				parent.fixChildIndexes();
 			}
 		}
 
 		return parent;
+	}
+
+	/**
+	 * Let the index of each child match its position among the children.
+	 */
+	private void fixChildIndexes() {
+		int newIndex = 0;
+		for (TreeModel<T> child : children) {
+			((AbstractTreeModel<T>) child).index = newIndex;
+			newIndex++;
+		}
 	}
 
 	// Accessors ------------------------------------------------------------------------------------------------------

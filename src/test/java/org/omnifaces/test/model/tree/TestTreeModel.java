@@ -13,10 +13,15 @@
 package org.omnifaces.test.model.tree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.omnifaces.model.tree.ListTreeModel;
+import org.omnifaces.model.tree.SortedTreeModel;
 import org.omnifaces.model.tree.TreeModel;
 
 public class TestTreeModel {
@@ -58,6 +63,40 @@ public class TestTreeModel {
 		assertEquals("One[Two, Three]", one.toString());
 		assertEquals("One[Two, Three]", copyOne.toString());
 		assertNotEquals(copyOne, one, one + " equals not " + copyOne);
+	}
+
+	@Test
+	public void testSortedTreeIndexFollowsSortOrder() {
+		TreeModel<String> tree = new SortedTreeModel<>();
+		TreeModel<String> b = tree.addChild("B");
+		TreeModel<String> c = tree.addChild("C");
+		TreeModel<String> a = tree.addChild("A");
+		TreeModel<String> ab = a.addChild("B");
+		TreeModel<String> aa = a.addChild("A");
+		assertEquals("[A[A, B], B, C]", tree.toString());
+
+		assertEquals("0", a.getIndex());
+		assertEquals("1", b.getIndex());
+		assertEquals("2", c.getIndex());
+		assertEquals("0_0", aa.getIndex());
+		assertEquals("0_1", ab.getIndex());
+
+		assertTrue(a.isFirst());
+		assertFalse(b.isFirst());
+		assertFalse(a.isLast());
+		assertTrue(c.isLast());
+
+		assertSame(b, a.getNextSibling());
+		assertSame(c, b.getNextSibling());
+		assertNull(c.getNextSibling());
+		assertNull(a.getPreviousSibling());
+		assertSame(a, b.getPreviousSibling());
+		assertSame(b, c.getPreviousSibling());
+
+		a.remove();
+		assertEquals("[B, C]", tree.toString());
+		assertEquals("0", b.getIndex());
+		assertEquals("1", c.getIndex());
 	}
 
 }
