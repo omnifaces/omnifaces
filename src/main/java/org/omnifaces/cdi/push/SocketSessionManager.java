@@ -263,7 +263,7 @@ public class SocketSessionManager {
 	/**
 	 * Internal usage only. Awkward workaround for it being unavailable via {@code @Inject} in endpoint in Tomcat+Weld/OWB.
 	 * The instance is refreshed on every successful CDI lookup so that hot-redeploys are picked up automatically.
-	 * When CDI is unavailable (e.g. during {@code SocketEndpoint#onClose()} in WildFly), the last cached instance is returned.
+	 * When CDI is unavailable, the last cached instance is returned.
 	 */
 	static SocketSessionManager getInstance() {
 		try {
@@ -274,7 +274,7 @@ public class SocketSessionManager {
 			}
 		}
 		catch (Exception ignore) {
-			// CDI unavailable (e.g. during onClose in WildFly), fall back to last cached instance.
+			// CDI unavailable, fall back to last cached instance.
 		}
 
 		return instance;

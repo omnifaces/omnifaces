@@ -14,11 +14,11 @@ package org.omnifaces.test.push.socket;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.omnifaces.test.push.socket.SocketTestUtil.SWITCHING_PROTOCOLS;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.Socket;
-import java.net.URL;
 
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
@@ -33,8 +33,6 @@ import org.omnifaces.test.OmniFacesIT;
  */
 public class SocketSessionBindingIT extends OmniFacesIT {
 
-	private static final int SWITCHING_PROTOCOLS = 101;
-
 	@Deployment(testable=false)
 	public static WebArchive createDeployment() {
 		return buildWebArchive(SocketSessionBindingIT.class)
@@ -44,8 +42,7 @@ public class SocketSessionBindingIT extends OmniFacesIT {
 
 	@Test
 	public void test() throws Exception {
-		HttpURLConnection connection = (HttpURLConnection) new URL(baseURL + "SocketSessionBindingIT.xhtml").openConnection();
-		connection.setRequestProperty("Accept-Encoding", "identity");
+		HttpURLConnection connection = SocketTestUtil.openPage(baseURL, "SocketSessionBindingIT.xhtml");
 		String sessionCookie = SocketTestUtil.getSessionCookie(connection);
 		String page = SocketTestUtil.getResponseBody(connection);
 		String sessionScopedChannelId = SocketTestUtil.getChannelId(page, "sessionScoped");

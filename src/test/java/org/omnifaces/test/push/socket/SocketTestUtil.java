@@ -12,12 +12,16 @@
  */
 package org.omnifaces.test.push.socket;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -30,10 +34,18 @@ import java.util.regex.Pattern;
  */
 final class SocketTestUtil {
 
+	static final int SWITCHING_PROTOCOLS = 101;
+	private static final int CLOSE_TIMEOUT = 2000;
 	private static final String WEBSOCKET_HANDSHAKE_KEY = "dGhlIHNhbXBsZSBub25jZQ=="; // Arbitrary; the server does not validate its value.
 
 	private SocketTestUtil() {
 		throw new AssertionError();
+	}
+
+	static HttpURLConnection openPage(URL baseURL, String page) throws IOException {
+		HttpURLConnection connection = (HttpURLConnection) new URL(baseURL + page).openConnection();
+		connection.setRequestProperty("Accept-Encoding", "identity");
+		return connection;
 	}
 
 	static String getResponseBody(HttpURLConnection connection) throws IOException {
@@ -118,6 +130,31 @@ final class SocketTestUtil {
 
 		String[] statusLine = head.toString().split("\r\n", 2)[0].split(" ");
 		return statusLine.length >= 2 ? Integer.parseInt(statusLine[1]) : -1;
+	}
+
+	/**
+	 * Opens a web socket connection to the given channel ID and verifies that the handshake is accepted. The caller is
+	 * responsible for closing it.
+	 */
+	static Socket openWebSocket(URL baseURL, String channelId, String sessionCookie) throws IOException {
+		Socket socket = sendHandshake(baseURL, channelId, sessionCookie);
+		assertEquals(SWITCHING_PROTOCOLS, readStatusCode(socket.getInputStream()), "Handshake accepted");
+		return socket;
+	}
+
+	static boolean isClosedByServer(Socket socket) throws IOException {
+		socket.setSoTimeout(CLOSE_TIMEOUT);
+
+		try {
+			socket.getInputStream().read(); // A web socket close frame byte, or -1 on EOF; either way the server is closing.
+			return true;
+		}
+		catch (SocketTimeoutException openConnection) {
+			return false; // No data within the timeout, so the connection is being held open.
+		}
+		catch (SocketException closedConnection) {
+			return true; // A connection reset also indicates the server closed it.
+		}
 	}
 
 }
