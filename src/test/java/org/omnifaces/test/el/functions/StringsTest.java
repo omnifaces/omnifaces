@@ -67,6 +67,19 @@ class StringsTest {
     }
 
     /**
+     * Letters that are not two characters, or that do not uppercase to exactly two letters in the range A to Z. The uppercase form of "\u00DF" is "SS" and the
+     * one of "\u00DFa" is "SSA".
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "\u00C4\u00D6", "\u0391\u0392", "\u00DFa", "\u00DF" })
+    void testFlagEmoji_NonAsciiLetters_ShouldThrowException(String nonAsciiCode) {
+        assertThrows(
+            IllegalArgumentException.class, () -> Strings.flagEmoji(nonAsciiCode),
+            "Letters outside A-Z should throw IllegalArgumentException"
+        );
+    }
+
+    /**
      * This test ensures that the 'Turkish I' problem doesn't break the emoji math. In Turkish locale, "i".toUpperCase() is "İ" (U+0130), not "I".
      */
     @Test

@@ -47,6 +47,7 @@ public final class Strings {
     private static final Pattern PATTERN_NON_ALPHANUMERIC_CHARS = Pattern.compile("[^\\p{Alnum}]+");
     private static final Pattern PATTERN_XML_TAGS = Pattern.compile("\\<[^\\>]*+\\>");
     private static final Pattern PATTERN_MULTIPLE_SPACES = Pattern.compile("\\s\\s+");
+    private static final Pattern PATTERN_UPPERCASED_COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
     private static final int UNICODE_REGIONAL_INDICATOR_A = 0x1F1E6;
     private static final String ERROR_INVALID_COUNTRY_CODE = "Country code '%s' must be a 2-letter string.";
 
@@ -349,17 +350,15 @@ public final class Strings {
             return null;
         }
 
-        if (countryCode.length() != 2) {
+        var upperCasedCountryCode = countryCode.toUpperCase(ENGLISH);
+
+        if (countryCode.length() != 2 || !PATTERN_UPPERCASED_COUNTRY_CODE.matcher(upperCasedCountryCode).matches()) {
             throw new IllegalArgumentException(ERROR_INVALID_COUNTRY_CODE.formatted(countryCode));
         }
 
         var flagEmoji = new StringBuilder();
 
-        for (char c : countryCode.toUpperCase(ENGLISH).toCharArray()) {
-            if (!Character.isLetter(c)) {
-                throw new IllegalArgumentException(ERROR_INVALID_COUNTRY_CODE.formatted(countryCode));
-            }
-
+        for (char c : upperCasedCountryCode.toCharArray()) {
             flagEmoji.appendCodePoint(UNICODE_REGIONAL_INDICATOR_A + (c - 'A'));
         }
 
