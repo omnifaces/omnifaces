@@ -133,6 +133,18 @@ public class ValidateBeanIT extends OmniFacesIT {
     @FindBy(id="validateInterceptedBeanNested:command")
     private WebElement validateInterceptedBeanNestedCommand;
 
+    @FindBy(id="validateInterceptedBeanState:number")
+    private WebElement validateInterceptedBeanStateNumber;
+
+    @FindBy(id="validateInterceptedBeanState:command")
+    private WebElement validateInterceptedBeanStateCommand;
+
+    @FindBy(id="validateInterceptedBeanStateActual:number")
+    private WebElement validateInterceptedBeanStateActualNumber;
+
+    @FindBy(id="validateInterceptedBeanStateActual:command")
+    private WebElement validateInterceptedBeanStateActualCommand;
+
     @FindBy(id="validateClassLevelDefault:number1")
     private WebElement validateClassLevelDefaultNumber1;
 
@@ -867,6 +879,36 @@ public class ValidateBeanIT extends OmniFacesIT {
 
         validateInterceptedBeanNestedNumber2.sendKeys("0"); // So it becomes 10
         guardAjax(validateInterceptedBeanNestedCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
+    }
+
+    /**
+     * The copy of an intercepted CDI managed bean has the state of the bean, also when it is only set in post construct.
+     */
+    @Test
+    void validateInterceptedBeanState() {
+        validateInterceptedBeanStateNumber.sendKeys("11");
+        guardAjax(validateInterceptedBeanStateCommand::click);
+        assertEquals("numberLabel: limit", getMessagesText());
+
+        validateInterceptedBeanStateNumber.clear();
+        validateInterceptedBeanStateNumber.sendKeys("10");
+        guardAjax(validateInterceptedBeanStateCommand::click);
+        assertEquals("actionSuccess", getMessagesText());
+    }
+
+    /**
+     * The field constraints of an intercepted CDI managed bean are validated against the state of the bean.
+     */
+    @Test
+    void validateInterceptedBeanStateActual() {
+        validateInterceptedBeanStateActualNumber.sendKeys("11");
+        guardAjax(validateInterceptedBeanStateActualCommand::click);
+        assertEquals("limit actionValidationFailed", getMessagesText());
+
+        validateInterceptedBeanStateActualNumber.clear();
+        validateInterceptedBeanStateActualNumber.sendKeys("10");
+        guardAjax(validateInterceptedBeanStateActualCommand::click);
         assertEquals("actionSuccess", getMessagesText());
     }
 

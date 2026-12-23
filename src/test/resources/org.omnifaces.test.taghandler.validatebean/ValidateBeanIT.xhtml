@@ -148,6 +148,26 @@
             <o:validateBean value="#{validateBeanITInterceptedBean}" />
         </o:form>
 
+        <o:form id="validateInterceptedBeanState">
+            <h:inputText id="number" label="numberLabel" value="#{validateBeanITInterceptedLimitBean.number}" />
+
+            <h:commandButton id="command" action="#{validateBeanITInterceptedLimitBean.action}">
+                <f:ajax execute="@form" render=":messages" />
+            </h:commandButton>
+
+            <o:validateBean value="#{validateBeanITInterceptedLimitBean}" />
+        </o:form>
+
+        <o:form id="validateInterceptedBeanStateActual">
+            <h:inputText id="number" label="numberLabel" value="#{validateBeanITInterceptedLimitBean.number}" />
+
+            <h:commandButton id="command" action="#{validateBeanITInterceptedLimitBean.action}">
+                <f:ajax execute="@form" render=":messages" />
+            </h:commandButton>
+
+            <o:validateBean value="#{validateBeanITInterceptedLimitBean}" method="validateActual" />
+        </o:form>
+
         <o:form id="validateClassLevelDefault">
             <h:inputText id="number1" label="number1Label" value="#{validateBeanITClassLevelBean.entity.number1}" />
             <h:inputText id="number2" label="number2Label" value="#{validateBeanITClassLevelBean.entity.number2}" />
