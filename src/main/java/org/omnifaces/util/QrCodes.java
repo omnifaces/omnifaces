@@ -330,10 +330,6 @@ public final class QrCodes {
         return version < MIN_VERSION_WITH_LONG_LENGTH ? Byte.SIZE : Short.SIZE;
     }
 
-    private static int getWidth(int version) {
-        return BASE_WIDTH + WIDTH_PER_VERSION * version;
-    }
-
     /** All modules, minus those of the finder, timing and alignment patterns, the format info and the version info. */
     private static int getTotalCodewords(int version) {
         var modules = (16 * version + 128) * version + 64;
@@ -726,6 +722,10 @@ public final class QrCodes {
 
             var total = width * width;
             return abs(dark * 20 - total * 10) / total * PENALTY_BALANCE;
+        }
+
+        private static int getWidth(int version) {
+            return BASE_WIDTH + WIDTH_PER_VERSION * version;
         }
 
         /** Returns the centers of the alignment patterns: the first one is fixed, the others are evenly spaced back from the opposite side. */
