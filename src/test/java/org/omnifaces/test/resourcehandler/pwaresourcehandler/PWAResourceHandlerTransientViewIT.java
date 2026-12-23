@@ -13,21 +13,18 @@
 package org.omnifaces.test.resourcehandler.pwaresourcehandler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.io.IOException;
+import java.util.List;
 
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
-import org.omnifaces.cdi.ViewScoped;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 
-/**
- * The transient view must be the first view which the browser visits, hence this separate test class with its own browser instance. Navigating away from a
- * stateful view fires the {@link ViewScoped} unload beacon, and answering that makes the state manager read the server side state, which on MyFaces creates a
- * session.
- */
 public class PWAResourceHandlerTransientViewIT extends OmniFacesIT {
 
     @FindBy(id = "transient")
@@ -40,12 +37,17 @@ public class PWAResourceHandlerTransientViewIT extends OmniFacesIT {
 
     /**
      * Referencing the manifest must not create an HTTP session. A stateless application declares its views transient precisely so that no per-user server state
-     * exists, and a session created behind its back reintroduces sticky routing and replication for every request thereafter.
+     * exists, and a session created behind its back reintroduces sticky routing and replication for every request thereafter. The cookies of the browser say
+     * nothing about this view, because the service worker requests the cacheable views in the background, and these may create a session.
      */
     @Test
-    void verifyNoSessionIsCreatedOnTransientView() {
+    void verifyNoSessionIsCreatedOnTransientView() throws IOException {
         assertEquals("true", transientView.getText(), "The view is transient");
-        assertNull(browser.manage().getCookieNamed("JSESSIONID"), "No session is created");
+
+        var connection = openConnection("PWAResourceHandlerTransientViewIT.xhtml", null);
+        readResponseBody(connection);
+        var cookies = connection.getHeaderFields().getOrDefault("Set-Cookie", List.of());
+        assertFalse(cookies.stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")), "No session is created");
     }
 
 }
