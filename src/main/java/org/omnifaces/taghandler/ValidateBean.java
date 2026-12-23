@@ -475,7 +475,7 @@ public class ValidateBean extends TagHandler {
 	private void validateActualBean(UIForm form, Object bean, Entry<String, String> showMessageForAndFallback) {
 		ValidateBeanCallback validateActualBean = new ValidateBeanCallback() { @Override public void run() {
 			FacesContext context = FacesContext.getCurrentInstance();
-			validate(context, form, bean, getViolations(unwrapIfNecessary(bean)), new HashSet<>(0), showMessageForAndFallback, false);
+			validate(context, form, bean, getViolations(getProxiedInstance(unwrapIfNecessary(bean))), new HashSet<>(0), showMessageForAndFallback, false);
 		}};
 
 		subscribeToRequestAfterPhase(UPDATE_MODEL_VALUES, validateActualBean);
@@ -717,14 +717,47 @@ public class ValidateBean extends TagHandler {
 	}
 
 	/**
-	 * Returns an instance of the actual bean class with the same field values when the given bean is an instance of a
-	 * generated proxy class, such as an intercepted CDI bean. A copy of a proxy misses the interceptor handler and is
-	 * therefore not usable. Returns the given bean itself when it is not a proxy or when the actual bean class cannot be
-	 * instantiated or accessed.
+	 * Returns the instance to which the given bean delegates when it is an intercept proxy which does not hold the state
+	 * itself, such as in OpenWebBeans. The proxy class then declares a field of the actual bean class. Returns the given
+	 * bean itself when it is not a proxy or when it holds the state itself, such as in Weld.
 	 */
-	private static Object toProxylessInstance(Object bean) {
+	private static Object getProxiedInstance(Object bean) {
 		if (!isProxy(bean)) {
 			return bean;
+		}
+
+		Class<?> beanClass = unwrapIfNecessary(bean.getClass());
+
+		try {
+			for (Field field : bean.getClass().getDeclaredFields()) {
+				if (!Modifier.isStatic(field.getModifiers()) && field.getType() == beanClass) {
+					field.setAccessible(true);
+					Object proxiedInstance = field.get(bean);
+
+					if (proxiedInstance != null) {
+						return proxiedInstance;
+					}
+				}
+			}
+		}
+		catch (Exception ignore) {
+			logger.log(FINEST, "Ignoring thrown exception; the proxy itself will be used instead.", ignore);
+		}
+
+		return bean;
+	}
+
+	/**
+	 * Returns an instance of the actual bean class with the same state when the given bean is an instance of a generated
+	 * proxy class, such as an intercepted CDI bean. This is the proxied instance if any, else a new instance with the same
+	 * field values. A copy of a proxy misses the interceptor handler and is therefore not usable. Returns the given bean
+	 * itself when it is not a proxy or when the actual bean class cannot be instantiated or accessed.
+	 */
+	private static Object toProxylessInstance(Object bean) {
+		Object proxiedInstance = getProxiedInstance(bean);
+
+		if (!isProxy(proxiedInstance)) {
+			return proxiedInstance;
 		}
 
 		Class<?> beanClass = unwrapIfNecessary(bean.getClass());
