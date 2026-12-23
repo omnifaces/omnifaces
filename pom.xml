@@ -1389,6 +1389,12 @@
                     <scope>test</scope>
                 </dependency>
                 <dependency>
+                    <groupId>org.apache.myfaces.core</groupId>
+                    <artifactId>myfaces-api</artifactId>
+                    <version>${test.myfaces.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
                     <groupId>org.apache.myfaces.core.extensions.quarkus</groupId>
                     <artifactId>myfaces-quarkus</artifactId>
                     <version>${test.myfaces.version}</version>

@@ -21,8 +21,8 @@ import jakarta.faces.render.ResponseStateManager;
 
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
@@ -64,7 +64,9 @@ public class FormIT extends OmniFacesIT {
     }
 
     @Test
-    @Disabled("Partial submit is currently integrated in Faces 5.0")
+    @DisabledIfSystemProperty(
+        named = "profile.id", matches = ".*-mojarra.*", disabledReason = "Mojarra has partial submit integrated, so it only submits the executed inputs"
+    )
     void testFormDisabledPartialSubmit() {
         guardAjax(formDisabledSubmit::click);
         var params = formDisabledParams.getText();

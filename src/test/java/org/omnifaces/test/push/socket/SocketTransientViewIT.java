@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
@@ -26,9 +25,6 @@ import org.openqa.selenium.support.FindBy;
 /**
  * The transient view must be the first view which the browser visits, hence this separate test class with its own browser instance.
  */
-@DisabledIfSystemProperty(
-    named = "arquillian.browser", matches = "firefox", disabledReason = "WebSocket client opening is unreliable in headless Firefox; clientOpenedMessages element never appears"
-)
 public class SocketTransientViewIT extends OmniFacesIT {
 
     @FindBy(id = "transient")

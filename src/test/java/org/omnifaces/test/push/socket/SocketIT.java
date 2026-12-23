@@ -18,14 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.omnifaces.test.OmniFacesIT;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 
-@DisabledIfSystemProperty(
-    named = "arquillian.browser", matches = "firefox", disabledReason = "WebSocket client opening is unreliable in headless Firefox; clientOpenedMessages element never appears"
-)
 public class SocketIT extends OmniFacesIT {
 
     @FindBy(id = "messages")
