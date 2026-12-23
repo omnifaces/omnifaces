@@ -111,8 +111,8 @@
         <sonar.exclusions>**/node_modules/**</sonar.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
         <!-- Ignored rules live in the project settings on SonarCloud, not here, as sonar.issue.ignore.multicriteria is a multi value property which is not
-             persisted when it is passed by the scanner. Currently ignored on **/*.java are java:S110, java:S115, java:S117, java:S1989, java:S2143,
-             java:S5786 and java:S6813. -->
+             persisted when it is passed by the scanner. Currently ignored on **/*.java are java:S110, java:S115, java:S117, java:S1135, java:S1989,
+             java:S2143, java:S5786 and java:S6813. -->
     </properties>
 
     <repositories>
