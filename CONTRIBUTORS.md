@@ -53,6 +53,9 @@ Thanks go to the following people for their contributions in code or otherwise:
 **Paolo Bernardi**
 : For his work on `Components`/`ComponentsLocal` and thread safety improvements.
 
+**Sharang Gupta**
+: For finding and fixing bugs in `SortedTreeModel`, `of:splitArray()`, `LruCache` and `o:flagEmoji()`.
+
 And of course a general thank you to everyone who contributed by creating an issue, pointing out a defect, etc.
 
 If you think anyone else who is not in the list should be there, [please create an issue](https://github.com/omnifaces/omnifaces).
