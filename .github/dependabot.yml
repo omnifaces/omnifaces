@@ -33,6 +33,10 @@ updates:
       npm:
         patterns: [ "*" ]
         update-types: [ minor, patch ]
+    ignore:
+      # Remove once the typescript peer ranges of both typescript-eslint and ts-jest allow the next major.
+      - dependency-name: typescript
+        update-types: [ version-update:semver-major ]
 
   - package-ecosystem: github-actions
     directory: /
