@@ -707,7 +707,7 @@ public class ValidateBeanIT extends OmniFacesIT {
         guardAjax(validateDefaultAndGroupByCommand::click);
         var message = getMessagesText();
 
-        if (!isLibertyUsed()) { // Liberty bundles a MyFaces version without MYFACES-4755.
+        if (!isLibertyUsed()) { // TODO: remove once fixed in every supported version: https://github.com/OpenLiberty/open-liberty/issues/35696
             assertTrue(message.contains("inputLabel: default") && message.contains("inputLabel: group"), message + " contains default and group");
         }
 
@@ -752,7 +752,7 @@ public class ValidateBeanIT extends OmniFacesIT {
         guardAjax(() -> validateDefaultByInput.sendKeys(TAB));
         var message = getMessagesText();
 
-        if (!isLibertyUsed()) { // Liberty bundles a MyFaces version without MYFACES-4755.
+        if (!isLibertyUsed()) { // TODO: remove once fixed in every supported version: https://github.com/OpenLiberty/open-liberty/issues/35696
             assertTrue(
                 message.contains("validateDefaultAndGroupByInputLabel: default") && message.contains("validateDefaultAndGroupByInputLabel: group"),
                 message + " contains default and group"
