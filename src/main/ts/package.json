@@ -17,7 +17,7 @@
     "@stylistic/eslint-plugin": "^6.1.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "typescript-eslint": "^8.76.0"
   }
 }
