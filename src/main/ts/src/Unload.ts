@@ -80,7 +80,7 @@ export namespace Unload {
                         return;
                     }
 
-                    const url = form.action + (form.action.indexOf("?") < 0 ? "?" : "&") + EVENT + "=unload";
+                    const url = form.action + (form.action.includes("?") ? "&" : "?") + EVENT + "=unload";
                     const viewState = form[VIEW_STATE_PARAM].value;
                     const query = EVENT + "=unload&id=" + id + "&" + VIEW_STATE_PARAM + "=" + encodeURIComponent(viewState);
                     const contentType = "application/x-www-form-urlencoded";

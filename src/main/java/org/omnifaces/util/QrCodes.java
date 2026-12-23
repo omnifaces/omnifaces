@@ -354,25 +354,6 @@ public final class QrCodes {
         return version / 7 + 2;
     }
 
-    /** Returns the centers of the alignment patterns: the first one is fixed, the others are evenly spaced back from the opposite side. */
-    private static int[] getAlignmentPositions(int version) {
-        if (version == 1) {
-            return new int[0];
-        }
-
-        var positions = new int[getAlignmentsPerSide(version)];
-        var step = (version * 8 + positions.length * 3 + 5) / (positions.length * 4 - 4) * 2;
-        var position = getWidth(version) - 1 - TIMING_POSITION;
-
-        for (var i = positions.length - 1; i > 0; i--) {
-            positions[i] = position;
-            position -= step;
-        }
-
-        positions[0] = TIMING_POSITION;
-        return positions;
-    }
-
     private static byte[] createDataCodewords(byte[] bytes, boolean ascii, int version, ErrorCorrection errorCorrection) {
         var codewords = new byte[errorCorrection.getDataCodewords(version)];
         var position = 0;
@@ -473,17 +454,6 @@ public final class QrCodes {
 
     private static int multiply(int left, int right) {
         return left == 0 || right == 0 ? 0 : EXPONENTS[LOGARITHMS[left] + LOGARITHMS[right]];
-    }
-
-    /** Appends the remainder of the division of the value by the generator to the value. */
-    private static int appendCorrectionBits(int value, int generator, int correctionBits) {
-        var remainder = value;
-
-        for (var i = 0; i < correctionBits; i++) {
-            remainder = remainder << 1 ^ (remainder >>> correctionBits - 1) * generator;
-        }
-
-        return value << correctionBits | remainder;
     }
 
     /**
@@ -637,12 +607,10 @@ public final class QrCodes {
             var upwards = true;
 
             for (var right = width - 1; right > 0; right -= 2) {
-                if (right == TIMING_POSITION) {
-                    right--;
-                }
+                var column = right <= TIMING_POSITION ? right - 1 : right;
 
                 for (var i = 0; i < width * 2; i++) {
-                    var x = right - i % 2;
+                    var x = column - i % 2;
                     var y = upwards ? width - 1 - i / 2 : i / 2;
 
                     if (!reserved[y][x] && position < bits) {
@@ -758,6 +726,36 @@ public final class QrCodes {
 
             var total = width * width;
             return abs(dark * 20 - total * 10) / total * PENALTY_BALANCE;
+        }
+
+        /** Returns the centers of the alignment patterns: the first one is fixed, the others are evenly spaced back from the opposite side. */
+        private static int[] getAlignmentPositions(int version) {
+            if (version == 1) {
+                return new int[0];
+            }
+
+            var positions = new int[getAlignmentsPerSide(version)];
+            var step = (version * 8 + positions.length * 3 + 5) / (positions.length * 4 - 4) * 2;
+            var position = getWidth(version) - 1 - TIMING_POSITION;
+
+            for (var i = positions.length - 1; i > 0; i--) {
+                positions[i] = position;
+                position -= step;
+            }
+
+            positions[0] = TIMING_POSITION;
+            return positions;
+        }
+
+        /** Appends the remainder of the division of the value by the generator to the value. */
+        private static int appendCorrectionBits(int value, int generator, int correctionBits) {
+            var remainder = value;
+
+            for (var i = 0; i < correctionBits; i++) {
+                remainder = remainder << 1 ^ (remainder >>> correctionBits - 1) * generator;
+            }
+
+            return value << correctionBits | remainder;
         }
 
     }

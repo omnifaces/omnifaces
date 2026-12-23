@@ -12,8 +12,6 @@
  */
 package org.omnifaces.test.util.components;
 
-import static java.util.stream.Collectors.toList;
-
 import java.io.IOException;
 import java.util.List;
 
@@ -61,7 +59,7 @@ public class ComponentsITBean {
     private static List<Object> getResourceNames(UIViewRoot view) {
         return view.getComponentResources(Faces.getContext()).stream()
             .map(resource -> resource.getAttributes().get("name"))
-            .collect(toList());
+            .toList();
     }
 
 }

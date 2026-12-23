@@ -231,7 +231,7 @@ class TreeModelTest {
 
         @Override
         public List<TreeModel<String>> getChildren() {
-            return super.getChildren().stream().filter(child -> !child.isLast()).collect(toList());
+            return super.getChildren().stream().filter(child -> !child.isLast()).toList();
         }
 
     }

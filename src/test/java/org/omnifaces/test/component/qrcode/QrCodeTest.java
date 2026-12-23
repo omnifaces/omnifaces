@@ -38,7 +38,8 @@ class QrCodeTest {
     @BeforeEach
     void setup() {
         var context = mock(FacesContext.class);
-        when(context.getELContext()).thenReturn(mock(ELContext.class));
+        var elContext = mock(ELContext.class);
+        when(context.getELContext()).thenReturn(elContext);
         facesContext = mockStatic(FacesContext.class);
         facesContext.when(FacesContext::getCurrentInstance).thenReturn(context);
     }

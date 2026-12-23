@@ -523,25 +523,13 @@ public final class ComponentsLocal {
             return null;
         }
 
-        var params = context.getExternalContext().getRequestParameterMap();
+        var ajaxSource = getCurrentAjaxSource(context, parent);
 
-        if (context.getPartialViewContext().isAjaxRequest()) {
-            var sourceClientId = params.get(BEHAVIOR_SOURCE_PARAM_NAME);
-
-            if (sourceClientId != null) {
-                var actionSource = findComponentIgnoringIAE(context, parent, sourceClientId);
-
-                if (actionSource == null) {
-                    actionSource = findComponentIgnoringIAE(context, parent, stripItemIndex(context, sourceClientId));
-                }
-
-                if (actionSource != null) {
-                    return actionSource;
-                }
-            }
+        if (ajaxSource != null) {
+            return ajaxSource;
         }
 
-        for (var name : params.keySet()) {
+        for (var name : context.getExternalContext().getRequestParameterMap().keySet()) {
             if (name.startsWith("jakarta.faces.")) {
                 continue; // Quick skip.
             }
@@ -559,6 +547,24 @@ public final class ComponentsLocal {
         }
 
         return null;
+    }
+
+    /**
+     * Helper method for {@link #getCurrentActionSource(FacesContext, UIComponent)}.
+     */
+    private static UIComponent getCurrentAjaxSource(FacesContext context, UIComponent parent) {
+        if (!context.getPartialViewContext().isAjaxRequest()) {
+            return null;
+        }
+
+        var sourceClientId = context.getExternalContext().getRequestParameterMap().get(BEHAVIOR_SOURCE_PARAM_NAME);
+
+        if (sourceClientId == null) {
+            return null;
+        }
+
+        var ajaxSource = findComponentIgnoringIAE(context, parent, sourceClientId);
+        return ajaxSource != null ? ajaxSource : findComponentIgnoringIAE(context, parent, stripItemIndex(context, sourceClientId));
     }
 
     /**

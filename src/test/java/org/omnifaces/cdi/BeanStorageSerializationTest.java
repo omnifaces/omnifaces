@@ -13,7 +13,6 @@
 package org.omnifaces.cdi;
 
 import static java.util.Arrays.stream;
-import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,7 +38,7 @@ class BeanStorageSerializationTest {
 
     @Test
     void serializedFieldsAreOnlyTheBeans() {
-        var fields = stream(ObjectStreamClass.lookup(BeanStorage.class).getFields()).map(ObjectStreamField::getName).collect(toList());
+        var fields = stream(ObjectStreamClass.lookup(BeanStorage.class).getFields()).map(ObjectStreamField::getName).toList();
 
         assertEquals(List.of("beans"), fields);
     }
