@@ -77,7 +77,7 @@ jobs:
         key: maven-5.x-primefaces16-${{hashFiles('pom.xml')}}
         restore-keys: maven-5.x-primefaces16-
     - name: Run the tests which use PrimeFaces
-      run: mvn -B verify -Daether.connector.http.retryHandler.count=8 -P tomcat-mojarra -Dfailsafe.rerunFailingTestsCount=2 -Dtest.primefaces.version=16.0.5 -Dit.test=CheckNestedFormsIT,ComponentsIT,FullAjaxExceptionHandlerIT,FullAjaxExceptionHandlerWithParamsIT,HighlightPrimeFacesIT,WebAndFacesConfigXmlIT
+      run: mvn -B verify -Daether.connector.http.retryHandler.count=8 -P tomcat-mojarra -Dfailsafe.rerunFailingTestsCount=2 -Dtest.primefaces.version=16.0.5 -Dit.test=CheckNestedFormsIT,CombinedResourceHandlerPrimeFacesIT,ComponentsIT,FullAjaxExceptionHandlerIT,FullAjaxExceptionHandlerWithParamsIT,HighlightPrimeFacesIT,WebAndFacesConfigXmlIT
 
   deploy:
     name: Deploy 5.x SNAPSHOT

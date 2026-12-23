@@ -91,6 +91,7 @@
         <test.jstl.version>3.0.1</test.jstl.version> <!-- https://mvnrepository.com/artifact/org.glassfish.web/jakarta.servlet.jsp.jstl -->
         <test.tyrus.version>2.2.3</test.tyrus.version> <!-- https://mvnrepository.com/artifact/org.glassfish.tyrus/tyrus-container-servlet -->
         <test.primefaces.version>17.0.0-M2</test.primefaces.version> <!-- https://mvnrepository.com/artifact/org.primefaces/primefaces -->
+        <test.owasp-java-html-sanitizer.version>20261110.1</test.owasp-java-html-sanitizer.version> <!-- https://mvnrepository.com/artifact/com.googlecode.owasp-java-html-sanitizer/owasp-java-html-sanitizer -->
 
         <!-- Test tool versions. -->
         <test.junit.version>6.1.3</test.junit.version> <!-- https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
@@ -766,6 +767,7 @@
                                     <omnifaces.jar>${project.build.directory}/${project.build.finalName}.jar</omnifaces.jar>
                                     <arquillian.browser>${arquillian.browser}</arquillian.browser>
                                     <primefaces.version>${test.primefaces.version}</primefaces.version>
+                                    <owasp-java-html-sanitizer.version>${test.owasp-java-html-sanitizer.version}</owasp-java-html-sanitizer.version>
                                 </systemPropertyVariables>
                             </configuration>
                         </execution>
