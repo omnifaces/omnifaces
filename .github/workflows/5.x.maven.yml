@@ -59,6 +59,26 @@ jobs:
           target/site/jacoco/jacoco.xml
           target/site/jacoco-it/jacoco.xml
 
+  test-primefaces16:
+    name: Test 5.x with PrimeFaces 16
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up JDK 21
+      uses: actions/setup-java@v6
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+    - name: Cache Maven repository of this job
+      uses: actions/cache@v6
+      with:
+        path: ~/.m2/repository
+        key: maven-5.x-primefaces16-${{hashFiles('pom.xml')}}
+        restore-keys: maven-5.x-primefaces16-
+    - name: Run the tests which use PrimeFaces
+      run: mvn -B verify -Daether.connector.http.retryHandler.count=8 -P tomcat-mojarra -Dfailsafe.rerunFailingTestsCount=2 -Dtest.primefaces.version=16.0.5 -Dit.test=CheckNestedFormsIT,ComponentsIT,FullAjaxExceptionHandlerIT,FullAjaxExceptionHandlerWithParamsIT,HighlightPrimeFacesIT,WebAndFacesConfigXmlIT
+
   deploy:
     name: Deploy 5.x SNAPSHOT
     needs: test

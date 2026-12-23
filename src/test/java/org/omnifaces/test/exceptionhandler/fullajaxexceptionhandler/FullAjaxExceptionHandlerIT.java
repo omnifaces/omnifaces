@@ -210,12 +210,11 @@ public class FullAjaxExceptionHandlerIT extends OmniFacesIT {
     }
 
     private void assertAllResourcesRendered() {
-        assertStylesheetResourceRendered("primefaces-saga", "theme.css");
+        assertStylesheetResourceRendered("primefaces-", "theme.css");
         assertStylesheetResourceRendered("primefaces", "components.css");
         assertStylesheetResourceRendered(null, "style.css");
 
         assertScriptResourceRendered("primefaces", "jquery/jquery.js");
-        assertScriptResourceRendered("primefaces", "jquery/jquery-plugins.js");
         assertScriptResourceRendered("primefaces", "core.js");
         assertScriptResourceRendered("primefaces", "components.js");
     }
