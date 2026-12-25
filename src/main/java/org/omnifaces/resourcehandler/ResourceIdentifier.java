@@ -94,22 +94,6 @@ public class ResourceIdentifier {
         this.name = stripSuffix(name);
     }
 
-    static String stripSuffix(String name) {
-        if (name == null) {
-            return null;
-        }
-
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-
-            if (c == '?' || c == '#' || c == ';') {
-                return name.substring(0, i);
-            }
-        }
-
-        return name;
-    }
-
     // Getters --------------------------------------------------------------------------------------------------------
 
     /**
@@ -172,6 +156,25 @@ public class ResourceIdentifier {
     }
 
     // Helpers --------------------------------------------------------------------------------------------------------
+
+    /**
+     * Removes the query string, path fragment and path parameters from the resource name.
+     */
+    static String stripSuffix(String name) {
+        if (name == null) {
+            return null;
+        }
+
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+
+            if (c == '?' || c == '#' || c == ';') {
+                return name.substring(0, i);
+            }
+        }
+
+        return name;
+    }
 
     private static String computeIntegrity(FacesContext context, ResourceIdentifier id) {
         try {
