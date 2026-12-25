@@ -91,7 +91,23 @@ public class ResourceIdentifier {
 
     private void setLibraryAndName(String library, String name) {
         this.library = library;
-        this.name = name != null ? name.split("[?#;]", 2)[0] : null; // Split gets rid of query string and path fragment.
+        this.name = stripSuffix(name);
+    }
+
+    static String stripSuffix(String name) {
+        if (name == null) {
+            return null;
+        }
+
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+
+            if (c == '?' || c == '#' || c == ';') {
+                return name.substring(0, i);
+            }
+        }
+
+        return name;
     }
 
     // Getters --------------------------------------------------------------------------------------------------------
