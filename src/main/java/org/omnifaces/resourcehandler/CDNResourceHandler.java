@@ -13,6 +13,7 @@
 package org.omnifaces.resourcehandler;
 
 import static java.lang.Boolean.parseBoolean;
+import static java.util.Collections.emptySet;
 import static org.omnifaces.util.Faces.evaluateExpressionGet;
 import static org.omnifaces.util.Faces.getInitParameter;
 import static org.omnifaces.util.Utils.isEmpty;
@@ -238,8 +239,8 @@ public class CDNResourceHandler extends DefaultResourceHandler {
     // Properties -----------------------------------------------------------------------------------------------------
 
     private final String disabledParam;
-    private final Map<ResourceIdentifier, String> cdnResources;
-    private final Set<ResourceIdentifier> excludedResources;
+    private final Map<String, Map<String, String>> cdnResourcesByLibrary = new HashMap<>();
+    private final Map<String, Set<String>> excludedResourcesByLibrary;
 
     // Constructors ---------------------------------------------------------------------------------------------------
 
@@ -253,12 +254,14 @@ public class CDNResourceHandler extends DefaultResourceHandler {
     public CDNResourceHandler(ResourceHandler wrapped) {
         super(wrapped);
         disabledParam = getInitParameter(PARAM_NAME_CDN_DISABLED);
-        cdnResources = initCDNResources();
-        excludedResources = initExcludedResources();
+        var cdnResources = initCDNResources();
+        excludedResourcesByLibrary = initExcludedResources();
 
         if (cdnResources == null) {
             throw new IllegalArgumentException(ERROR_MISSING_INIT_PARAM);
         }
+
+        cdnResources.forEach((id, url) -> cdnResourcesByLibrary.computeIfAbsent(id.getLibrary(), key -> new HashMap<>()).put(id.getName(), url));
     }
 
     // Actions --------------------------------------------------------------------------------------------------------
@@ -271,6 +274,29 @@ public class CDNResourceHandler extends DefaultResourceHandler {
      */
     @Override
     public Resource decorateResource(Resource resource, String resourceName, String libraryName) {
+        var resources = cdnResourcesByLibrary.get(libraryName);
+
+        if (resources == null) {
+            return resource;
+        }
+
+        var name = ResourceIdentifier.stripSuffix(resourceName);
+
+        if (excludedResourcesByLibrary.getOrDefault(libraryName, emptySet()).contains(name)) {
+            return resource;
+        }
+
+        var requestPath = resources.get(name);
+        boolean wildcard = requestPath == null;
+
+        if (wildcard) {
+            requestPath = resources.get("*");
+        }
+
+        if (requestPath == null) {
+            return resource;
+        }
+
         if (disabledParam != null) {
             var disabled = evaluateExpressionGet(disabledParam);
 
@@ -279,37 +305,17 @@ public class CDNResourceHandler extends DefaultResourceHandler {
             }
         }
 
-        var resourceIdentifier = new ResourceIdentifier(libraryName, resourceName);
+        String evaluatedRequestPath = evaluateExpressionGet(requestPath);
 
-        if (excludedResources.contains(resourceIdentifier)) {
-            return resource;
-        }
-
-        String requestPath = null;
-
-        if (cdnResources != null) {
-            requestPath = cdnResources.get(resourceIdentifier);
-
-            if (requestPath == null) {
-                requestPath = cdnResources.get(new ResourceIdentifier(libraryName, "*"));
-
-                if (requestPath != null) {
-                    String wildcardPath = evaluateExpressionGet(requestPath);
-
-                    if (wildcardPath == null) {
-                        return resource;
-                    }
-
-                    return new RemappedResource(resourceName, libraryName, wildcardPath.substring(0, wildcardPath.length() - 1) + resourceName);
-                }
+        if (wildcard) {
+            if (evaluatedRequestPath == null) {
+                return resource;
             }
+
+            evaluatedRequestPath = evaluatedRequestPath.substring(0, evaluatedRequestPath.length() - 1) + resourceName;
         }
 
-        if (requestPath == null) {
-            return resource;
-        }
-
-        return new RemappedResource(resourceName, libraryName, evaluateExpressionGet(requestPath));
+        return new RemappedResource(resourceName, libraryName, evaluatedRequestPath);
     }
 
     // Helpers --------------------------------------------------------------------------------------------------------
@@ -349,16 +355,17 @@ public class CDNResourceHandler extends DefaultResourceHandler {
     }
 
     /**
-     * Initialize the set of resource identifiers which are excluded from CDN remapping.
+     * Index the resource names excluded from CDN remapping by library.
      *
-     * @return The set of excluded resources, or an empty set if the context parameter has not been set.
+     * @return The excluded resource names by library, or an empty map if the context parameter has not been set.
      */
-    private static Set<ResourceIdentifier> initExcludedResources() {
-        var excludedResources = new HashSet<ResourceIdentifier>(1);
+    private static Map<String, Set<String>> initExcludedResources() {
+        var excludedResources = new HashMap<String, Set<String>>();
         var excludedResourcesParam = getInitParameter(PARAM_NAME_CDN_EXCLUDED_RESOURCES);
 
         if (!isEmpty(excludedResourcesParam)) {
-            splitAndTrim(excludedResourcesParam, ",").forEach(id -> excludedResources.add(new ResourceIdentifier(id)));
+            splitAndTrim(excludedResourcesParam, ",").map(ResourceIdentifier::new)
+                .forEach(id -> excludedResources.computeIfAbsent(id.getLibrary(), key -> new HashSet<>()).add(id.getName()));
         }
 
         return excludedResources;

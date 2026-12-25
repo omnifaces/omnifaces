@@ -39,6 +39,21 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
     @FindBy(css = "head script[src*='keep-local.js']")
     private WebElement wildcardExcludedScript;
 
+    @FindBy(id = "unmappedLibrary")
+    private WebElement unmappedLibrary;
+
+    @FindBy(id = "unmappedResource")
+    private WebElement unmappedResource;
+
+    @FindBy(id = "mappedResource")
+    private WebElement mappedResource;
+
+    @FindBy(id = "excludedResource")
+    private WebElement excludedResource;
+
+    @FindBy(id = "wildcardUrl")
+    private WebElement wildcardUrl;
+
     @Deployment(testable = false)
     public static WebArchive createDeployment() {
         return buildWebArchive(CDNResourceHandlerIT.class)
@@ -63,6 +78,19 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
         var src = wildcardExcludedScript.getAttribute("src");
         assertFalse(src.startsWith("https://cdn.example.com/"), () -> "Excluded resource should bypass CDN, but was: " + src);
         assertTrue(src.contains("/jakarta.faces.resource/keep-local.js"), () -> "Excluded resource should be served by Faces, but was: " + src);
+    }
+
+    @Test
+    void wildcardPreservesQueryString() {
+        assertEquals("https://cdn.example.com/other.js?v=1", wildcardUrl.getText());
+    }
+
+    @Test
+    void onlyCheckDisabledConditionForMappedResources() {
+        assertEquals("0", unmappedLibrary.getText());
+        assertEquals("0", unmappedResource.getText());
+        assertEquals("1", mappedResource.getText());
+        assertEquals("0", excludedResource.getText());
     }
 
 }
