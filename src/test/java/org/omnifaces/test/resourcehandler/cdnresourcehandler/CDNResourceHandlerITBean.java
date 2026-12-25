@@ -21,17 +21,29 @@ import org.omnifaces.util.Faces;
 @RequestScoped
 public class CDNResourceHandlerITBean {
 
+    private boolean disabled;
     private int checks;
 
     public boolean isDisabled() {
         checks++;
-        return Faces.isDevelopment();
+        return disabled || Faces.isDevelopment();
     }
 
     public int countChecks(String library, String name) {
         int before = checks;
         Faces.createResource(library, name);
         return checks - before;
+    }
+
+    public String urlWithCdnDisabled(String name) {
+        disabled = true;
+
+        try {
+            return Faces.createResource("cdn", name).getRequestPath();
+        }
+        finally {
+            disabled = false;
+        }
     }
 
 }
