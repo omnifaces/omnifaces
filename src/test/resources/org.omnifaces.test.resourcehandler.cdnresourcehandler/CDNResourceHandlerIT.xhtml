@@ -25,5 +25,10 @@
         <h:outputStylesheet library="cdn" name="jquery-ui.css" />
         <h:outputScript library="cdn" name="jquery.js" />
     </h:head>
-    <h:body />
+    <h:body>
+        <h:outputText id="unmappedLibrary" value="#{cdnSettings.countChecks('components', 'card.xhtml')}" />
+        <h:outputText id="unmappedResource" value="#{cdnSettings.countChecks(null, 'local.js')}" />
+        <h:outputText id="mappedResource" value="#{cdnSettings.countChecks('cdn', 'jquery.js')}" />
+        <h:outputText id="wildcardUrl" value="#{resource['cdn:other.js?v=1']}" />
+    </h:body>
 </html>

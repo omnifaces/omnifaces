@@ -31,6 +31,18 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
     @FindBy(css="head script")
     private WebElement cdnScript;
 
+    @FindBy(id="unmappedLibrary")
+    private WebElement unmappedLibrary;
+
+    @FindBy(id="unmappedResource")
+    private WebElement unmappedResource;
+
+    @FindBy(id="mappedResource")
+    private WebElement mappedResource;
+
+    @FindBy(id="wildcardUrl")
+    private WebElement wildcardUrl;
+
     @Deployment(testable=false)
     public static WebArchive createDeployment() {
         return buildWebArchive(CDNResourceHandlerIT.class)
@@ -43,6 +55,18 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
     void cdnResources() {
         assertEquals("https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css", cdnStylesheet.getAttribute("href"));
         assertEquals("https://code.jquery.com/jquery-2.2.4.min.js", cdnScript.getAttribute("src"));
+    }
+
+    @Test
+    void wildcardPreservesQueryString() {
+        assertEquals("https://cdn.example.com/other.js?v=1", wildcardUrl.getText());
+    }
+
+    @Test
+    void onlyCheckDisabledConditionForMappedResources() {
+        assertEquals("0", unmappedLibrary.getText());
+        assertEquals("0", unmappedResource.getText());
+        assertEquals("1", mappedResource.getText());
     }
 
 }

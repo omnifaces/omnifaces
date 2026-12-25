@@ -191,7 +191,7 @@ public class CDNResourceHandler extends DefaultResourceHandler {
     // Properties -----------------------------------------------------------------------------------------------------
 
     private String disabledParam;
-    private Map<ResourceIdentifier, String> cdnResources;
+    private final Map<String, Map<String, String>> cdnResourcesByLibrary = new HashMap<>();
 
     // Constructors ---------------------------------------------------------------------------------------------------
 
@@ -205,11 +205,13 @@ public class CDNResourceHandler extends DefaultResourceHandler {
     public CDNResourceHandler(ResourceHandler wrapped) {
         super(wrapped);
         disabledParam = getInitParameter(PARAM_NAME_CDN_DISABLED);
-        cdnResources = initCDNResources();
+        var cdnResources = initCDNResources();
 
         if (cdnResources == null) {
             throw new IllegalArgumentException(ERROR_MISSING_INIT_PARAM);
         }
+
+        cdnResources.forEach((id, url) -> cdnResourcesByLibrary.computeIfAbsent(id.getLibrary(), key -> new HashMap<>()).put(id.getName(), url));
     }
 
     // Actions --------------------------------------------------------------------------------------------------------
@@ -222,33 +224,38 @@ public class CDNResourceHandler extends DefaultResourceHandler {
      * {@value org.omnifaces.resourcehandler.CDNResourceHandler#PARAM_NAME_CDN_RESOURCES} context parameter.
      */
     @Override
-    @SuppressWarnings("cast")
     public Resource decorateResource(Resource resource, String resourceName, String libraryName) {
-        if (disabledParam != null && parseBoolean(String.valueOf((Object) evaluateExpressionGet(disabledParam)))) {
+        var resources = cdnResourcesByLibrary.get(libraryName);
+
+        if (resources == null) {
             return resource;
         }
 
-        String requestPath = null;
+        var requestPath = resources.get(ResourceIdentifier.stripSuffix(resourceName));
+        boolean wildcard = requestPath == null;
 
-        if (cdnResources != null) {
-            requestPath = cdnResources.get(new ResourceIdentifier(libraryName, resourceName));
-
-            if (requestPath == null) {
-                requestPath = cdnResources.get(new ResourceIdentifier(libraryName, "*"));
-
-                if (requestPath != null) {
-                    requestPath = evaluateExpressionGet(requestPath);
-                    requestPath = requestPath.substring(0, requestPath.length() - 1) + resourceName;
-                    return new RemappedResource(resourceName, libraryName, requestPath);
-                }
-            }
+        if (wildcard) {
+            requestPath = resources.get("*");
         }
 
         if (requestPath == null) {
             return resource;
         }
 
+        if (disabledParam != null) {
+            var disabled = evaluateExpressionGet(disabledParam);
+
+            if (parseBoolean(String.valueOf(disabled))) {
+                return resource;
+            }
+        }
+
         String evaluatedRequestPath = evaluateExpressionGet(requestPath);
+
+        if (wildcard) {
+            evaluatedRequestPath = evaluatedRequestPath.substring(0, evaluatedRequestPath.length() - 1) + resourceName;
+        }
+
         return new RemappedResource(resourceName, libraryName, evaluatedRequestPath);
     }
 
