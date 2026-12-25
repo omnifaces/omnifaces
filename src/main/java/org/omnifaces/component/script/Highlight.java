@@ -104,7 +104,7 @@ import org.omnifaces.util.State;
  * </pre>
  * <p>
  * Note that the theme of a component library can override it while the input has focus. If the highlight must stay visible during focus, then use a more
- * specific selector, for example with the ID of the form.
+ * specific selector, for example with the ID of the form/content wrapper.
  *
  * <pre>
  * #form .changed:not(label) {
