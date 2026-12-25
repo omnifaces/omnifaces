@@ -27,9 +27,11 @@
     </h:head>
     <h:body>
         <h:outputText id="unmappedLibrary" value="#{cdnSettings.countChecks('components', 'card.xhtml')}" />
-        <h:outputText id="unmappedResource" value="#{cdnSettings.countChecks(null, 'local.js')}" />
+        <h:outputText id="unmappedResource" value="#{cdnSettings.countChecks('js', 'local.js')}" />
         <h:outputText id="mappedResource" value="#{cdnSettings.countChecks('cdn', 'jquery.js')}" />
         <h:outputText id="excludedResource" value="#{cdnSettings.countChecks('wildcardlib', 'keep-local.js?v=1')}" />
         <h:outputText id="wildcardUrl" value="#{resource['cdn:other.js?v=1']}" />
+        <h:outputText id="disabledExactUrl" value="#{cdnSettings.urlWithCdnDisabled('jquery.js')}" />
+        <h:outputText id="disabledWildcardUrl" value="#{cdnSettings.urlWithCdnDisabled('other.js')}" />
     </h:body>
 </html>

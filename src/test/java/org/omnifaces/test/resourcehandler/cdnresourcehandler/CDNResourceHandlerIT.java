@@ -19,6 +19,7 @@ import static org.omnifaces.test.OmniFacesIT.FacesConfig.withCDNResourceHandler;
 import static org.omnifaces.test.OmniFacesIT.WebXml.withCDNResources;
 
 import org.jboss.arquillian.container.test.api.Deployment;
+import org.jboss.shrinkwrap.api.asset.EmptyAsset;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
 import org.omnifaces.test.OmniFacesIT;
@@ -54,12 +55,20 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
     @FindBy(id = "wildcardUrl")
     private WebElement wildcardUrl;
 
+    @FindBy(id = "disabledExactUrl")
+    private WebElement disabledExactUrl;
+
+    @FindBy(id = "disabledWildcardUrl")
+    private WebElement disabledWildcardUrl;
+
     @Deployment(testable = false)
     public static WebArchive createDeployment() {
         return buildWebArchive(CDNResourceHandlerIT.class)
             .withWebXml(withCDNResources)
             .withFacesConfig(withCDNResourceHandler)
-            .createDeployment();
+            .createDeployment()
+            .addAsWebResource(EmptyAsset.INSTANCE, "resources/cdn/jquery.js")
+            .addAsWebResource(EmptyAsset.INSTANCE, "resources/cdn/other.js");
     }
 
     @Test
@@ -83,6 +92,14 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
     @Test
     void wildcardPreservesQueryString() {
         assertEquals("https://cdn.example.com/other.js?v=1", wildcardUrl.getText());
+    }
+
+    @Test
+    void disabledHandlerKeepsLocalUrls() {
+        var exact = disabledExactUrl.getText();
+        var wildcard = disabledWildcardUrl.getText();
+        assertTrue(exact.contains("/jakarta.faces.resource/jquery.js"), exact);
+        assertTrue(wildcard.contains("/jakarta.faces.resource/other.js"), wildcard);
     }
 
     @Test
