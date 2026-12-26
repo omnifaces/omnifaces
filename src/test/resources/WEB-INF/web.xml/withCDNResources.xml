@@ -22,8 +22,10 @@
     <context-param>
         <param-name>org.omnifaces.CDN_RESOURCE_HANDLER_URLS</param-name>
         <param-value>
+            js:app.js=/public/app.js,
             cdn:jquery-ui.css=https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css,
             cdn:jquery.js=https://code.jquery.com/jquery-2.2.4.min.js,
+            cdn:*=https://cdn.example.com/*,
             wildcardlib:*=https://cdn.example.com/wildcardlib/*
         </param-value>
     </context-param>
@@ -33,7 +35,7 @@
     </context-param>
     <context-param>
         <param-name>org.omnifaces.CDN_RESOURCE_HANDLER_DISABLED</param-name>
-        <param-value>#{facesContext.application.projectStage eq 'Development'}</param-value>
+        <param-value>#{cdnSettings.disabled}</param-value>
     </context-param>
 
     <servlet>
