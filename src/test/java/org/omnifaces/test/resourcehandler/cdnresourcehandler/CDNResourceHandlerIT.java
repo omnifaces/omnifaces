@@ -19,7 +19,6 @@ import static org.omnifaces.test.OmniFacesIT.FacesConfig.withCDNResourceHandler;
 import static org.omnifaces.test.OmniFacesIT.WebXml.withCDNResources;
 
 import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.shrinkwrap.api.asset.EmptyAsset;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
 import org.omnifaces.test.OmniFacesIT;
@@ -66,9 +65,7 @@ public class CDNResourceHandlerIT extends OmniFacesIT {
         return buildWebArchive(CDNResourceHandlerIT.class)
             .withWebXml(withCDNResources)
             .withFacesConfig(withCDNResourceHandler)
-            .createDeployment()
-            .addAsWebResource(EmptyAsset.INSTANCE, "resources/cdn/jquery.js")
-            .addAsWebResource(EmptyAsset.INSTANCE, "resources/cdn/other.js");
+            .createDeployment();
     }
 
     @Test
