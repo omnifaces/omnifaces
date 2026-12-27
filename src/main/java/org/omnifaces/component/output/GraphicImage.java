@@ -147,14 +147,14 @@ import org.omnifaces.util.State;
  * When rendered as data URI, the content type will be guessed based on content header. So far, WEBP, JPEG, PNG, GIF, ICO, SVG, BMP and TIFF are recognized. If
  * the content header is unrecognized, or when the image is rendered as regular image source, then the content type will default to <code>"image"</code> without
  * any subtype. This should work for most images in most browsers. This may however fail on newer images or in older browsers. In that case, you can explicitly
- * specify the image type via the <code>type</code> attribute which must represent a valid file extension. E.g.
+ * specify the image type via the <code>type</code> attribute which must represent a valid image file extension. E.g.
  *
  * <pre>
  * &lt;o:graphicImage value="#{images.get(image.id)}" type="svg" /&gt;
  * </pre>
  * <p>
  * The content type will be resolved via {@link Faces#getMimeType(String)}. You can add unrecognized ones as <code>&lt;mime-mapping&gt;</code> in
- * <code>web.xml</code>. E.g.
+ * <code>web.xml</code>. The content type must start with <code>image/</code>. E.g.
  *
  * <pre>
  * &lt;mime-mapping&gt;

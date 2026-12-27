@@ -115,6 +115,7 @@ public final class Servlets {
     private static final Pattern HEADER_TRAILING_SEMICOLON = Pattern.compile(";$");
     // Browsers send unescaped Windows paths in a quoted filename, so a backslash in a quoted header value stays literal outside this one shape.
     private static final Pattern HEADER_ESCAPED_PERCENT_ENCODING = Pattern.compile("%\\\\(\\d{2})");
+    private static final Pattern LEADING_SLASHES = Pattern.compile("^/{2,}");
     private static final Set<String> FACES_AJAX_HEADERS = unmodifiableSet("partial/ajax", "partial/process");
     private static final String FACES_AJAX_REDIRECT_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
         + "<partial-response><redirect url=\"%s\"></redirect></partial-response>";
@@ -189,7 +190,7 @@ public final class Servlets {
 
     /**
      * Returns the HTTP request URI, regardless of any forward or error dispatch. This is the part after the domain in the request URL, including the leading
-     * slash.
+     * slash. Multiple leading slashes are collapsed into one, because a browser interprets a URI starting with two slashes as a URL on another host.
      *
      * @param request The involved HTTP servlet request.
      * @return The HTTP request URI, regardless of any forward or error dispatch.
@@ -199,7 +200,10 @@ public final class Servlets {
      * @see RequestDispatcher#ERROR_REQUEST_URI
      */
     public static String getRequestURI(HttpServletRequest request) {
-        return coalesce((String) request.getAttribute(ERROR_REQUEST_URI), (String) request.getAttribute(FORWARD_REQUEST_URI), request.getRequestURI());
+        var requestURI = coalesce(
+            (String) request.getAttribute(ERROR_REQUEST_URI), (String) request.getAttribute(FORWARD_REQUEST_URI), request.getRequestURI()
+        );
+        return LEADING_SLASHES.matcher(requestURI).replaceFirst("/");
     }
 
     /**
