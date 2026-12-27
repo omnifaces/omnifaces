@@ -20,6 +20,7 @@ import static org.omnifaces.util.Faces.setContextAttribute;
 import static org.omnifaces.util.FacesLocal.getContextAttribute;
 import static org.omnifaces.util.FacesLocal.getRequest;
 import static org.omnifaces.util.FacesLocal.getRequestAttribute;
+import static org.omnifaces.util.FacesLocal.getRequestURI;
 import static org.omnifaces.util.FacesLocal.getResponse;
 import static org.omnifaces.util.FacesLocal.getViewId;
 import static org.omnifaces.util.FacesLocal.invalidateSession;
@@ -136,14 +137,12 @@ public class OmniPartialViewContext extends PartialViewContextWrapper {
             return false;
         }
 
-        String originalURL = getRequestAttribute(facesContext, FORWARD_REQUEST_URI);
-
-        if (originalURL == null) {
+        if (getRequestAttribute(facesContext, FORWARD_REQUEST_URI) == null) {
             return false;
         }
 
         invalidateSession(facesContext); // Prevent server from remembering security constraint fail caused by ajax.
-        facesRedirect(getRequest(facesContext), getResponse(facesContext), originalURL); // This also clears cache.
+        facesRedirect(getRequest(facesContext), getResponse(facesContext), getRequestURI(facesContext)); // This also clears cache.
         return true;
     }
 
