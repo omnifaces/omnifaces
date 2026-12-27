@@ -75,7 +75,7 @@ public class GraphicResource extends DynamicResource {
 
 	private static final Logger logger = Logger.getLogger(GraphicResource.class.getName());
 
-	private static final String DEFAULT_CONTENT_TYPE = "image";
+	private static final String IMAGE_CONTENT_TYPE = "image";
 	private static final Map<String, String> CONTENT_TYPES_BY_BASE64_HEADER = createContentTypesByBase64Header();
 	private static final Map<String, MethodReference> ALLOWED_METHODS = new ConcurrentHashMap<>();
 	private static final String[] EMPTY_PARAMS = new String[0];
@@ -103,7 +103,7 @@ public class GraphicResource extends DynamicResource {
 		"o:graphicImage 'lastModified' attribute must be an instance of Long or Date."
 			+ " Encountered an invalid value of '%s'.";
 	private static final String ERROR_INVALID_TYPE =
-		"o:graphicImage 'type' attribute must represent a valid file extension."
+		"o:graphicImage 'type' attribute must represent a valid image file extension."
 			+ " Encountered an invalid value of '%s'.";
 	private static final String ERROR_UNKNOWN_METHOD =
 		"o:graphicImage 'value' attribute must refer an existing method."
@@ -185,7 +185,7 @@ public class GraphicResource extends DynamicResource {
 	 * @return The new graphic resource.
 	 * @throws IllegalArgumentException When the "value" attribute of the given component is absent or does not
 	 * represent a method expression referring an existing method taking at least one argument. Or, when the "type"
-	 * attribute does not represent a valid file extension (you can add unrecognized ones as
+	 * attribute does not represent a valid image file extension (you can add unrecognized ones as
 	 * <code>&lt;mime-mapping&gt;</code> in <code>web.xml</code>).
 	 */
 	public static GraphicResource create(FacesContext context, ValueExpression value, String type, Object lastModified) {
@@ -228,6 +228,18 @@ public class GraphicResource extends DynamicResource {
 			String queryString = isEmpty(params) ? "" : ("&" + toQueryString(singletonMap("p", asList(params))));
 			return super.getRequestPath() + queryString;
 		}
+	}
+
+	/**
+	 * An override which prevents a graphic resource from being interpreted as HTML and from running scripts
+	 * when it is opened as a page.
+	 */
+	@Override
+	public Map<String, String> getResponseHeaders() {
+		Map<String, String> responseHeaders = super.getResponseHeaders();
+		responseHeaders.put("X-Content-Type-Options", "nosniff");
+		responseHeaders.put("Content-Security-Policy", "sandbox");
+		return responseHeaders;
 	}
 
 	@Override
@@ -330,12 +342,12 @@ public class GraphicResource extends DynamicResource {
 	 */
 	private static String getContentType(String resourceName) {
 		if (!resourceName.contains(".")) {
-			return DEFAULT_CONTENT_TYPE;
+			return IMAGE_CONTENT_TYPE;
 		}
 
 		String contentType = getExternalContext().getMimeType(resourceName);
 
-		if (contentType == null) {
+		if (contentType == null || !contentType.startsWith(IMAGE_CONTENT_TYPE + "/")) {
 			throw new IllegalArgumentException(format(ERROR_INVALID_TYPE, resourceName.split("\\.", 2)[1]));
 		}
 
@@ -352,7 +364,7 @@ public class GraphicResource extends DynamicResource {
 			}
 		}
 
-		return DEFAULT_CONTENT_TYPE;
+		return IMAGE_CONTENT_TYPE;
 	}
 
 	/**
