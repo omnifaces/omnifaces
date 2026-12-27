@@ -94,7 +94,7 @@ import org.omnifaces.resourcehandler.GraphicResourceHandler;
  * "ico", "svg", "bmp", "tiff", etc. When unspecified then the content type will default to <code>"image"</code>
  * without any subtype. This should work for most images in most browsers. This may however fail on newer images or in
  * older browsers. In that case, you can explicitly specify the image type via the <code>type</code> argument/attribute
- * which must represent a valid file extension.
+ * which must represent a valid image file extension.
  * <p>
  * The <code>lastModified</code> argument/attribute is the "last modified" timestamp, can be {@link Long} or
  * {@link Date}, or otherwise an attempt will be made to parse it as {@link Long}. When unspecified, then the "default
