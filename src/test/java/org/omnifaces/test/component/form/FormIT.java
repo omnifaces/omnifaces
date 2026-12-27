@@ -15,6 +15,8 @@ package org.omnifaces.test.component.form;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+
 import jakarta.faces.component.behavior.ClientBehaviorContext;
 import jakarta.faces.context.PartialViewContext;
 import jakarta.faces.render.ResponseStateManager;
@@ -81,6 +83,13 @@ public class FormIT extends OmniFacesIT {
         assertTrue(params.contains(PartialViewContext.PARTIAL_EVENT_PARAM_NAME), PartialViewContext.PARTIAL_EVENT_PARAM_NAME);
         assertTrue(params.contains(PartialViewContext.PARTIAL_EXECUTE_PARAM_NAME), PartialViewContext.PARTIAL_EXECUTE_PARAM_NAME);
         assertTrue(params.contains(PartialViewContext.PARTIAL_RENDER_PARAM_NAME), PartialViewContext.PARTIAL_RENDER_PARAM_NAME);
+    }
+
+    @Test
+    @DisabledIfSystemProperty(named = "profile.id", matches = "liberty-.*", disabledReason = "Liberty responds 404 to a request URI with two leading slashes")
+    void testActionStaysOnSameHostWhenRequestURIStartsWithTwoSlashes() throws IOException {
+        var body = readResponseBody(openConnection(getURLWithTwoLeadingSlashes("FormIT.xhtml"), null));
+        assertTrue(body.contains("action=\"" + contextPath + "/FormIT.xhtml"), body);
     }
 
 }

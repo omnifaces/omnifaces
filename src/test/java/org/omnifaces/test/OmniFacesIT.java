@@ -443,6 +443,14 @@ public abstract class OmniFacesIT {
     }
 
     /**
+     * Returns the URL of the given page with two slashes in front of the context path. A browser interprets such a request URI as a URL on another host when it
+     * is used as is in a form action or redirect location.
+     */
+    protected String getURLWithTwoLeadingSlashes(String pageName) {
+        return baseURL.getProtocol() + "://" + baseURL.getAuthority() + "/" + contextPath + "/" + pageName;
+    }
+
+    /**
      * Returns the port of the given URL, or the default port of its protocol when the URL does not specify one.
      */
     public static int getPort(URL url) {
@@ -749,6 +757,7 @@ public abstract class OmniFacesIT {
         withDevelopmentStage,
         withErrorPage,
         withErrorPageAndParams,
+        withFormLogin,
         withFacesViews,
         withFacesViewsAndDevelopmentStage,
         withFacesViewsLowercasedRequestURI,

@@ -28,5 +28,7 @@
     <h:body>
         <div class="spacer">scroll down...</div>
         <o:graphicImage id="image" name="logo.png" lazy="true" />
+        <o:graphicImage id="streamedImage" value="#{graphicImageITBean.getLogo()}" />
+        <o:graphicImage id="streamedImageWithType" value="#{graphicImageITBean.getLogo()}" type="png" />
     </h:body>
 </html>

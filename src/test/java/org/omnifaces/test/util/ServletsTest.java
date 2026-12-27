@@ -12,6 +12,8 @@
  */
 package org.omnifaces.test.util;
 
+import static jakarta.servlet.RequestDispatcher.ERROR_REQUEST_URI;
+import static jakarta.servlet.RequestDispatcher.FORWARD_REQUEST_URI;
 import static java.util.Arrays.asList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -264,6 +266,29 @@ class ServletsTest {
         Servlets.facesRedirect(request, response, "page.xhtml");
 
         verify(response).sendRedirect("/myapp/page.xhtml");
+    }
+
+    // getRequestURI tests --------------------------------------------------------------------------------------------
+
+    @Test
+    void testGetRequestURI() {
+        var request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/myapp/page.xhtml");
+        assertEquals("/myapp/page.xhtml", Servlets.getRequestURI(request));
+    }
+
+    /**
+     * A browser interprets a URI starting with two slashes as a URL on another host, so a form action or redirect location based on it must have only one.
+     */
+    @Test
+    void testGetRequestURICollapsesLeadingSlashes() {
+        var request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("//example.com/..;/myapp//page.xhtml");
+        assertEquals("/example.com/..;/myapp//page.xhtml", Servlets.getRequestURI(request));
+        when(request.getAttribute(FORWARD_REQUEST_URI)).thenReturn("///example.com/forward");
+        assertEquals("/example.com/forward", Servlets.getRequestURI(request));
+        when(request.getAttribute(ERROR_REQUEST_URI)).thenReturn("//example.com/error");
+        assertEquals("/example.com/error", Servlets.getRequestURI(request));
     }
 
     // redirectPermanent tests ----------------------------------------------------------------------------------------

@@ -12,7 +12,12 @@
  */
 package org.omnifaces.test.component.graphicimage;
 
+import static jakarta.servlet.http.HttpServletResponse.SC_OK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
 
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
@@ -25,6 +30,12 @@ public class GraphicImageIT extends OmniFacesIT {
 
     @FindBy(id = "image")
     private WebElement image;
+
+    @FindBy(id = "streamedImage")
+    private WebElement streamedImage;
+
+    @FindBy(id = "streamedImageWithType")
+    private WebElement streamedImageWithType;
 
     @Deployment(testable = false)
     public static WebArchive createDeployment() {
@@ -42,6 +53,44 @@ public class GraphicImageIT extends OmniFacesIT {
         waitUntilAttributeAbsent(image, "data-lazy");
         assertEquals(null, image.getAttribute("data-src"));
         assertEquals(contextPath + "/jakarta.faces.resource/logo.png.xhtml", stripHostAndJsessionid(image.getAttribute("src")));
+    }
+
+    @Test
+    void testStreamedImageIsRendered() {
+        open("GraphicImageIT.xhtml");
+        assertTrue(isRendered(streamedImage), "without type");
+        assertTrue(isRendered(streamedImageWithType), "with type");
+    }
+
+    /**
+     * The bytes may come from an upload, so the browser may neither sniff them as HTML nor run scripts in them when the image URL is opened as a page.
+     */
+    @Test
+    void testStreamedImageCannotRunScriptsWhenOpenedAsPage() throws IOException {
+        for (var extension : new String[] { "", ".png", ".svg" }) {
+            var connection = openConnection(getStreamedImagePath(extension), null);
+            assertEquals(SC_OK, connection.getResponseCode(), extension);
+            assertEquals("nosniff", connection.getHeaderField("X-Content-Type-Options"), extension);
+            assertEquals("sandbox", connection.getHeaderField("Content-Security-Policy"), extension);
+        }
+    }
+
+    /**
+     * The extension in the URL determines the content type and is under control of the client.
+     */
+    @Test
+    void testStreamedImageIsNotServedAsNonImageType() throws IOException {
+        for (var extension : new String[] { ".html", ".js", ".xml" }) {
+            assertNotEquals(SC_OK, openConnection(getStreamedImagePath(extension), null).getResponseCode(), extension);
+        }
+    }
+
+    private boolean isRendered(WebElement streamedImage) {
+        return executeScript("return arguments[0].complete && arguments[0].naturalWidth > 0", streamedImage);
+    }
+
+    private static String getStreamedImagePath(String extension) {
+        return "jakarta.faces.resource/GraphicImageITBean_getLogo" + extension + ".xhtml?ln=omnifaces.graphic&v=0";
     }
 
 }
