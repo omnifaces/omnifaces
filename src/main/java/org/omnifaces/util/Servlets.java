@@ -51,6 +51,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 import javax.faces.FactoryFinder;
 import javax.faces.application.Application;
@@ -104,6 +105,7 @@ public final class Servlets {
 	private static final Logger logger = Logger.getLogger(Servlets.class.getName());
 
 	private static final String CONTENT_DISPOSITION_HEADER = "%s;filename=\"%2$s\"; filename*=UTF-8''%2$s";
+	private static final Pattern LEADING_SLASHES = Pattern.compile("^/{2,}");
 	private static final Set<String> FACES_AJAX_HEADERS = unmodifiableSet("partial/ajax", "partial/process");
 	private static final String FACES_AJAX_REDIRECT_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		+ "<partial-response><redirect url=\"%s\"></redirect></partial-response>";
@@ -166,7 +168,8 @@ public final class Servlets {
 
 	/**
 	 * Returns the HTTP request URI, regardless of any forward or error dispatch. This is the part after the domain in
-	 * the request URL, including the leading slash.
+	 * the request URL, including the leading slash. Multiple leading slashes are collapsed into one, because a browser
+	 * interprets a URI starting with two slashes as a URL on another host.
 	 * @param request The involved HTTP servlet request.
 	 * @return The HTTP request URI, regardless of any forward or error dispatch.
 	 * @since 2.4
@@ -175,7 +178,7 @@ public final class Servlets {
 	 * @see RequestDispatcher#ERROR_REQUEST_URI
 	 */
 	public static String getRequestURI(HttpServletRequest request) {
-		return coalesce((String) request.getAttribute(ERROR_REQUEST_URI), (String) request.getAttribute(FORWARD_REQUEST_URI), request.getRequestURI());
+		return collapseLeadingSlashes(coalesce((String) request.getAttribute(ERROR_REQUEST_URI), (String) request.getAttribute(FORWARD_REQUEST_URI), request.getRequestURI()));
 	}
 
 	/**
@@ -304,6 +307,7 @@ public final class Servlets {
 	/**
 	 * Returns the original HTTP request URI behind this forwarded request, if any.
 	 * This does not include the request query string.
+	 * Multiple leading slashes are collapsed into one.
 	 * @param request The involved HTTP servlet request.
 	 * @return The original HTTP request URI behind this forwarded request, if any.
 	 * @since 1.8
@@ -311,7 +315,7 @@ public final class Servlets {
 	 */
 	@Deprecated // TODO: Remove in OmniFaces 3.0.
 	public static String getForwardRequestURI(HttpServletRequest request) {
-		return (String) request.getAttribute(FORWARD_REQUEST_URI);
+		return collapseLeadingSlashes((String) request.getAttribute(FORWARD_REQUEST_URI));
 	}
 
 	/**
@@ -859,6 +863,14 @@ public final class Servlets {
 	}
 
 	// Helpers --------------------------------------------------------------------------------------------------------
+
+	/**
+	 * Helper method to collapse multiple leading slashes of given URI into one. Returns <code>null</code> if given URI is
+	 * <code>null</code>.
+	 */
+	private static String collapseLeadingSlashes(String uri) {
+		return (uri == null) ? null : LEADING_SLASHES.matcher(uri).replaceFirst("/");
+	}
 
 	/**
 	 * Helper method to prepare redirect URL. Package-private so that {@link FacesLocal} can also use it.
