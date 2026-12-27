@@ -26,7 +26,9 @@ import org.omnifaces.test.OmniFacesIT;
 /**
  * Verifies that an ajax request on a secured page which got forwarded to the form login page is redirected to the originally requested page.
  */
-@DisabledIfSystemProperty(named = "profile.id", matches = "(liberty|quarkus)-.*", disabledReason = "Liberty and Quarkus redirect to the login page instead of forwarding")
+@DisabledIfSystemProperty(
+    named = "profile.id", matches = "(liberty|quarkus)-.*", disabledReason = "Liberty and Quarkus redirect to the login page instead of forwarding"
+)
 public class OmniPartialViewContextFormLoginIT extends OmniFacesIT {
 
     @Deployment(testable = false)
